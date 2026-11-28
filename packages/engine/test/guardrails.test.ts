@@ -130,6 +130,11 @@ describe("verifyPlan: one sign, one card, nothing from what helps (2026-11-28)",
     expect(v.personal_checkin_items).toEqual([]);
     expect(v.actions.map((a) => a.text)).toEqual(["Take a hot bath"]);
   });
+  it("reads places_visited with a place name as place_visits for that place", () => {
+    const text = "I stop going to my pottery class and I go to fewer places.";
+    const v = verifyPlan(plan([["places_visited", "lower", "pottery class", "I stop going to my pottery class"], ["places_visited", "lower", "", "I go to fewer places"]]), text);
+    expect(v.rules.map((r) => `${r.feature}:${r.direction}:${r.place_label ?? ""}`)).toEqual(["place_visits:lower:pottery class", "places_visited:lower:"]);
+  });
   it("writes no question for a sign that already has a rule", () => {
     const text = "I stay inside more and I stop replying to messages.";
     const v = verifyPlan(plan([["home_stay", "higher", "", "I stay inside more"]], [["Did you go outside today?", "I stay inside more"], ["Did you reply to messages today?", "I stop replying to messages"]]), text);

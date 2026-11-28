@@ -162,7 +162,14 @@ export function verifyPlan(raw: unknown, sourceText: string, cfg: Config = defau
   const seen = new Set<string>();
   for (const r0 of g.rules) {
     // Regularity only gets less regular: "rhythm_stability, lower" means the same thing.
-    const r = r0.feature === "rest_regularity" || r0.feature === "rhythm_stability" ? { ...r0, direction: "less_regular" as RuleDirection } : r0;
+    // Only place_visits takes a place name: "places_visited" with a place_label is the
+    // look-alike signal picked by mistake, and means fewer visits to that one place.
+    const r =
+      r0.feature === "rest_regularity" || r0.feature === "rhythm_stability"
+        ? { ...r0, direction: "less_regular" as RuleDirection }
+        : r0.feature === "places_visited" && norm(r0.place_label ?? "").length > 0
+          ? { ...r0, feature: "place_visits" }
+          : r0;
     const label = r.feature === "place_visits" ? norm(r.place_label ?? "") : "";
     const ok =
       featureDef(r.feature) !== null &&

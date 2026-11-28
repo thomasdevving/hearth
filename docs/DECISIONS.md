@@ -1086,3 +1086,16 @@ freely from 20 features and 5 directions, and the code passed any direction that
   helps ("Going to the gym really helps me") or from an action's quote is dropped unless the
   quote itself says the person stops or skips it; a check-in question is dropped when its
   quote overlaps a rule's. In both eval sets no expected rule sits in a clause about helping.
+
+Follow-up after the first Gemini Nano tuning rounds on this code (eval/results/task_g_nano.md):
+- **Quote before signal on the device**: Nano writes fields in schema order. With `signal` first
+  it picked a signal and then looked for words to fit, so nearly every sign became a rule and few
+  questions were left (v8: 72 % precision before this branch, 61.5 % after). The on-device rule
+  schema now asks for `quote`, then `signal`, then `place_label`.
+- **A place name means place_visits**: only place_visits takes a place_label. Nano often wrote one
+  (gym, yoga, work) with the look-alike signal "places_visited, lower", and the label was thrown
+  away. A places_visited rule with a place_label is now read as place_visits for that place. The
+  two signal names stay as they are, so the feature table in prompt G v9 still matches; renaming
+  them is left for later if the confusion remains after re-measuring.
+- **Help lists on one line**: a line whose text before its first colon names helping ("Things
+  that help me: a hot bath, a call with my sister") starts a help list, like "What helps:" did.
