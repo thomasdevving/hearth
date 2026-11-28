@@ -2,13 +2,14 @@
 //   node video/demo/capture.cjs                 → stand-in model (eval/fake-language-model.js)
 //   CHROME_PROFILE=<dir> node video/demo/capture.cjs   → your own Chrome with Gemini Nano (untested here)
 // Needs the app on HEARTH_URL (default http://localhost:4173, `npm run build -w apps/web && npx vite preview`).
-// Writes JPEG frames with timestamps to video/demo/frames/ and frames.json; build.cjs turns them into the video.
+// Writes JPEG frames with timestamps to video/demo/frames_web/ and frames.json; assemble.cjs cuts the
+// demo beats out of them by mark (screens.json), at 30 fps.
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
 
 const BASE = process.env.HEARTH_URL || "http://localhost:4173";
-const OUT = path.join(__dirname, "frames");
+const OUT = path.join(__dirname, "frames_web");
 const SAM = "When things go wrong I keep going to bed later, I skip the gym, I stay inside more and I eat badly. I also stop replying to messages. Calling my sister helps, and so does a walk in the morning.";
 
 const TOUCH = `
@@ -23,6 +24,12 @@ const TOUCH = `
     addEventListener('mouseup', () => { dot.style.transform = 'scale(1)'; dot.style.background = 'rgba(202,2,106,.18)'; }, true);
   };
   if (document.body) add(); else addEventListener('DOMContentLoaded', add);
+})();`;
+
+const HIDE_BAR = `
+(() => {
+  const add = () => { const st = document.createElement('style'); st.textContent = '.timemachine{display:none!important} :root{--tm-height:0px!important} .demo-line{display:none!important}'; document.head.appendChild(st); };
+  if (document.head) add(); else addEventListener('DOMContentLoaded', add);
 })();`;
 
 (async () => {
@@ -48,9 +55,18 @@ const TOUCH = `
     : await browser.newContext(opts);
   if (!real) await ctx.addInitScript(fs.readFileSync(path.join(__dirname, "../../eval/fake-language-model.js"), "utf8"));
   await ctx.addInitScript(TOUCH);
+  // The demo's time-machine bar is a control for the demo, not part of the app: hidden on camera.
+  // The titles in the video carry the day; the sensor data being simulated is said there too.
+  await ctx.addInitScript(HIDE_BAR);
   const page = ctx.pages()[0] ?? (await ctx.newPage());
   page.on("dialog", (d) => d.accept());
   const pause = (ms) => page.waitForTimeout(ms);
+  // The hidden bar's "Jump to" menu, set the way a person's choice would set it.
+  const jump = (value) => page.evaluate((v) => {
+    const sel = document.querySelector('select[aria-label="Jump to"]');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(sel, v);
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+  }, value);
   const marks = [];
   let t0 = null;
   const mark = (name) => { marks.push({ name, abs: Date.now() / 1000 }); console.log("mark", name, ((Date.now() - t0) / 1000).toFixed(1)); };
@@ -62,8 +78,8 @@ const TOUCH = `
     if (!inView) { await el.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "smooth" })); await pause(650); }
     await pause(200);
     const b = await el.boundingBox();
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
-    await pause(180);
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 14 });
+    await pause(120);
     await page.mouse.down(); await pause(90); await page.mouse.up();
     await pause(hold);
   };
@@ -99,7 +115,7 @@ const TOUCH = `
   // 1. The plan, in Sam's own words.
   mark("plan");
   await tap(page.locator("textarea").first(), { hold: 200 });
-  await page.keyboard.type(SAM, { delay: 45 }); // ~22 characters a second: a quick typist, no fast-forward
+  await page.keyboard.type(SAM, { delay: 30 }); // ~30 characters a second: a quick typist, no fast-forward
   await pause(500);
   await tap("button:has-text('Turn into my plan')", { hold: 300 });
   await page.waitForSelector("text=Save these cards", { timeout: 60000 });
@@ -120,7 +136,7 @@ const TOUCH = `
 
   // 2. Holiday: a note, one question, the user decides.
   mark("jump_holiday");
-  await page.selectOption('select[aria-label="Jump to"]', "holiday");
+  await jump("holiday");
   await page.waitForSelector("text=Send Sam's note", { timeout: 120000 });
   mark("note");
   await page.evaluate(() => scrollTo(0, 0));
@@ -128,42 +144,45 @@ const TOUCH = `
   await tap('button[aria-label="Confirm what is going on"]', { hold: 300 });
   await page.waitForSelector("text=One quick check");
   mark("holiday_check");
-  await pause(4500);
-  await tap("button:has-text('Yes')", { hold: 800 });
+  await pause(1800);
+  await tap("button:has-text('Yes')", { hold: 2600 });
 
   // 3. Day 109: Hearth notices.
   mark("jump_change");
-  await page.selectOption('select[aria-label="Jump to"]', "first_change");
+  await jump("first_change");
   await page.waitForFunction(() => document.querySelector(".tm-msg")?.textContent?.includes("First change"), null, { timeout: 180000 });
   await tap("nav.tabs a:has-text('Today')", { hold: 300 });
   await page.evaluate(() => scrollTo(0, 0));
   mark("changed");
-  await pause(1600);
+  await pause(2600);
+  await scrollBy(260, 1400);
+  await pause(1800);
+  await page.evaluate(() => scrollTo(0, 0));
   await tap("button:has-text('Why?')", { hold: 1600 });
   // The interactive Why?: one signal against Sam's own usual range, and why the trend counted.
   await tap(page.locator("button.why-link").first(), { hold: 300 });
   await page.evaluate(() => scrollTo(0, 0));
   mark("why");
-  await pause(3200);
-  await scrollBy(420, 1400);
-  await pause(1600);
+  await pause(2600);
+  await scrollBy(420, 1600);
+  await pause(3000);
   await tap("nav.tabs a:has-text('Today')", { hold: 300 });
   await page.evaluate(() => scrollTo(0, 0));
 
   // 4. The check-in, in Sam's own words.
   await tap('button[aria-label="Open check-in"]', { hold: 300 });
   mark("checkin");
-  await pause(1800);
+  await pause(700);
   const scale = (label, v) => page.locator(`[role=radiogroup][aria-label="${label}"] button:has-text("${v}")`);
   const groups = await page.locator(".scale[role=radiogroup]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
-  for (const [i, v] of [[0, 5], [1, 3], [2, 3]]) if (groups[i]) await tap(scale(groups[i], v), { hold: 150 });
-  await tap(page.locator(".chips[role=radiogroup]").first().locator("button", { hasText: "Alone" }), { hold: 150 });
+  for (const [i, v] of [[0, 5], [1, 3], [2, 3]]) if (groups[i]) await tap(scale(groups[i], v), { hold: 60 });
+  await tap(page.locator(".chips[role=radiogroup]").first().locator("button", { hasText: "Alone" }), { hold: 60 });
   const personal = page.locator(".chips[role=radiogroup]");
   const count = await personal.count();
-  for (let i = 1; i < count; i++) await tap(personal.nth(i).locator("button").nth(2), { hold: 150 });
+  for (let i = 1; i < Math.min(count, 3); i++) await tap(personal.nth(i).locator("button").nth(2), { hold: 60 });
   mark("checkin_text");
   await tap(page.locator("textarea").first(), { hold: 200 });
-  await page.keyboard.type("Yeah, I've started avoiding people again. Haven't answered anyone in days.", { delay: 55 });
+  await page.keyboard.type("Yeah, I've started avoiding people again.", { delay: 40 });
   await pause(500);
   await tap("button:has-text('Save')", { hold: 300 });
 

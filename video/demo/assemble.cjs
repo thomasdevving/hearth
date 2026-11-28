@@ -1,8 +1,9 @@
 // Builds everything jury.html needs from the voice-over clips and the screen recordings:
-//   video/demo/vo.wav          the voice-over on the final timeline (pauses and false starts cut)
+//   video/demo/vo.wav          the soundtrack: voice-over (pauses and false starts cut) over quiet music
 //   video/demo/timeline.json   when each section and demo beat starts, and which frames it shows
-//   video/demo/frames/<dir>/   JPEG frames at 30 fps (webcam and iOS Simulator recordings)
-// Inputs (not in git): video/demo/clips/c0..c3.mov (Photo Booth) and video/demo/clips/ios/*.mp4.
+//   video/demo/frames/<dir>/   JPEG frames at 30 fps (webcam, web app and iOS Simulator recordings)
+// Inputs (not in git): video/demo/clips/c0..c3.mov (Photo Booth), the web recording from capture.cjs
+// (frames_web/, frames.json) and, for any ios: beat, video/demo/clips/ios/*.mp4.
 //   node video/demo/assemble.cjs
 const { execFileSync } = require("child_process");
 const fs = require("fs");
@@ -12,6 +13,7 @@ const DIR = __dirname;
 const FPS = 30;
 const vo = JSON.parse(fs.readFileSync(path.join(DIR, "vo.json"), "utf8"));
 const screens = JSON.parse(fs.readFileSync(path.join(DIR, "screens.json"), "utf8"));
+const web = fs.existsSync(path.join(DIR, "frames.json")) ? JSON.parse(fs.readFileSync(path.join(DIR, "frames.json"), "utf8")) : { frames: [], marks: [] };
 const clip = (id) => path.join(DIR, "clips", `${id}.mov`);
 const ff = (args) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args]);
 
@@ -33,8 +35,27 @@ for (const s of vo.sections) {
       const len = b.out - b.in + b.pad;
       pieces.push([b.clip, b.in, b.out, t]);
       const beat = { ...b, start: t - sec.start, len };
-      if (b.screen.startsWith("ios:")) {
-        const sc = screens[b.screen.slice(4)];
+      if (b.screen.startsWith("web:")) {
+        // The web app, recorded by capture.cjs: the screencast's frames, resampled to a steady
+        // 30 fps from the beat's mark (screens.json). A still screen holds its last frame.
+        const sc = screens.web[b.screen.slice(4)];
+        if (!sc) throw new Error(`no screen ${b.screen} in screens.json`);
+        const at = web.marks.find((m) => m.name === sc.mark)?.at;
+        if (at == null) throw new Error(`no mark ${sc.mark} in frames.json`);
+        beat.dir = `web_${b.id}`;
+        const out = path.join(DIR, "frames", beat.dir);
+        fs.rmSync(out, { recursive: true, force: true });
+        fs.mkdirSync(out, { recursive: true });
+        const n = Math.ceil(len * FPS);
+        let j = 0;
+        for (let k = 0; k < n; k++) {
+          const ft = at + (sc.offset ?? 0) + k / FPS;
+          while (j + 1 < web.frames.length && web.frames[j + 1].t <= ft) j++;
+          fs.copyFileSync(path.join(DIR, "frames_web", web.frames[j].file), path.join(out, `f${String(k).padStart(5, "0")}.jpg`));
+        }
+        beat.count = n;
+      } else if (b.screen.startsWith("ios:")) {
+        const sc = screens.ios[b.screen.slice(4)];
         if (!sc) throw new Error(`no screen ${b.screen} in screens.json`);
         // The recording plays at 1×; if the line is longer, the last frame holds (jury.html).
         const src = path.join(DIR, "clips", "ios", sc.file);
@@ -68,16 +89,22 @@ for (const s of vo.sections) {
 timeline.total = Math.round(t * 100) / 100;
 fs.writeFileSync(path.join(DIR, "timeline.json"), JSON.stringify(timeline, null, 1));
 
-// The voice-over: each line cut from its clip with short fades, placed at its start, then
-// cleaned up a little (high-pass, gentle compression) and brought to -16 LUFS.
+// The soundtrack: each line cut from its clip, denoised (FFT noise reduction that tracks the
+// room's hiss), short fades, placed at its start, then high-pass, gentle compression and
+// -16 LUFS. Under it, the quiet music bed from music.cjs, ducked while the voice speaks.
+execFileSync("node", [path.join(DIR, "music.cjs"), String(timeline.total)], { stdio: "inherit" });
 const inputs = [];
 const parts = [];
 pieces.forEach(([c, a, b, at], i) => {
   inputs.push("-ss", String(a), "-to", String(b), "-i", clip(c));
   const d = b - a;
-  parts.push(`[${i}:a]aresample=48000,aformat=channel_layouts=mono,afade=t=in:d=0.04,afade=t=out:st=${(d - 0.06).toFixed(3)}:d=0.06,adelay=${Math.round(at * 1000)}[a${i}]`);
+  parts.push(`[${i}:a]aresample=48000,aformat=channel_layouts=mono,afftdn=nr=14:nf=-56:tn=1,afade=t=in:d=0.04,afade=t=out:st=${(d - 0.06).toFixed(3)}:d=0.06,adelay=${Math.round(at * 1000)}[a${i}]`);
 });
-const mix = `${pieces.map((_, i) => `[a${i}]`).join("")}amix=inputs=${pieces.length}:normalize=0,highpass=f=80,acompressor=threshold=-20dB:ratio=3:attack=10:release=200,loudnorm=I=-16:TP=-1.5:LRA=11,apad=whole_dur=${timeline.total}[out]`;
-ff([...inputs, "-filter_complex", [...parts, mix].join(";"), "-map", "[out]", "-ar", "48000", "-ac", "2", path.join(DIR, "vo.wav")]);
+const m = pieces.length;
+inputs.push("-i", path.join(DIR, "music.wav"));
+const voice = `${pieces.map((_, i) => `[a${i}]`).join("")}amix=inputs=${m}:normalize=0,highpass=f=80,acompressor=threshold=-20dB:ratio=3:attack=10:release=200,loudnorm=I=-16:TP=-1.5:LRA=11,apad=whole_dur=${timeline.total},aformat=channel_layouts=stereo,asplit[v1][v2]`;
+const music = `[${m}:a]aresample=48000,volume=-14dB[mu];[mu][v2]sidechaincompress=threshold=0.03:ratio=5:attack=120:release=1200:makeup=1[duck]`;
+const mix = `[v1][duck]amix=inputs=2:normalize=0,alimiter=limit=0.89[out]`;
+ff([...inputs, "-filter_complex", [...parts, voice, music, mix].join(";"), "-map", "[out]", "-ar", "48000", "-ac", "2", "-t", String(timeline.total), path.join(DIR, "vo.wav")]);
 console.log("timeline", timeline.total.toFixed(1), "s,", pieces.length, "lines");
 for (const s of timeline.sections) console.log(s.id.padEnd(9), s.start.toFixed(1).padStart(6), (s.len ?? 0).toFixed(1).padStart(5));

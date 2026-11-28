@@ -173,7 +173,7 @@ async function demo(t) {
     const y = wrap(b.title, 140, 290, 960, font(700, 62, "Syne"), C.ink, 74);
     wrap(b.sub, 140, y + 70, 900, font(400, 32), C.ink2, 44);
   });
-  if (b.dir) text("iPhone app, live in the iOS Simulator", 140, 1010, font(500, 22), C.muted);
+  if (b.dir) text(b.dir.startsWith("ios_") ? "iPhone app, live in the iOS Simulator" : "The web app, live in the browser  ·  Sam’s sensor data is simulated", 140, 1010, font(500, 22), C.muted);
 }
 
 /** For the GP: the one-page plan Sam can print or share, explained part by part. */

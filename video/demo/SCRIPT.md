@@ -9,17 +9,24 @@ and webcam. How it is made:
 1. `video/demo/vo.json`: every spoken line with its cut points in the Photo Booth clips
    (c0 = 17.05 #2 hook, c1 = 17.08, c2 = 17.09 #2, c3 = 17.20 #2). Cuts sit in the pauses, so
    false starts ("Gemini– Gemini Nano", "The maths? The maths is") are left out.
-2. `video/demo/screens.json`: which part of each iOS Simulator recording plays under a demo
-   line (launch arguments `-HearthDemo YES -HearthDemoChange YES …`, see DemoData.swift).
-3. `node video/demo/assemble.cjs` cuts the voice-over (`vo.wav`), the webcam and iOS frames
-   and writes `timeline.json`; `node video/demo/build.cjs` renders `jury.html` and adds the
-   voice-over. The clips are not in git (`video/demo/clips/`).
+2. `node video/demo/capture.cjs` (with `HEARTH_URL=http://localhost:4173`, the production
+   build in `vite preview`) records the web app in headless Chromium through the CDP
+   screencast: about 75 frames a second during scrolls, written to `frames_web/` with
+   timestamps and a mark per moment (`frames.json`). It uses the stand-in model, whose output
+   is never on screen: those beats are placeholders.
+3. `video/demo/screens.json`: which mark each demo line starts at (`web`), or which part of an
+   iOS Simulator recording plays under it (`ios`, kept for later use).
+4. `node video/demo/assemble.cjs` resamples the web frames to a steady 30 fps per beat, cuts
+   the webcam frames, writes `timeline.json` and builds the soundtrack (`vo.wav`): each line
+   denoised (FFT noise reduction), -16 LUFS, over a quiet music bed that `music.cjs`
+   synthesises (original, no licence) and that ducks while the voice speaks.
+   `node video/demo/build.cjs` renders `jury.html` frame by frame and adds the soundtrack. The
+   clips are not in git (`video/demo/clips/`).
 
-The webcam is only on screen at the start (the hook) and small at the close. The demo runs on
-the iPhone app; the moments that need Gemini Nano in Chrome (plan to cards with the quote
-check and review, the note, the recall, the drafted text, and the privacy ledger) show an amber
-"To record" box. Record them
-in Chrome with Gemini Nano and put them in those slots.
+The webcam is only on screen at the start (the hook) and small at the close. The demo runs in
+the web app; the moments that need Gemini Nano in Chrome (plan to cards with the quote check
+and review, the note, the recall, the drafted text, and the privacy ledger) show an amber
+"To record" box. Record them in Chrome with Gemini Nano and put them in those slots.
 
 ## How it maps to the recipe
 
