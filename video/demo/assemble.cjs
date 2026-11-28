@@ -31,10 +31,14 @@ let t = 0;
 for (const s of vo.sections) {
   if (s.beats) {
     const sec = { id: s.id, start: t, beats: [] };
-    for (const b of s.beats) {
+    for (let b of s.beats) {
       const len = b.out - b.in + b.pad;
       pieces.push([b.clip, b.in, b.out, t]);
       const beat = { ...b, start: t - sec.start, len };
+      // A Gemini Nano beat plays from the web recording only when that recording was made in
+      // Chrome with the real model (frames.json "model": "chrome"); otherwise it stays a placeholder.
+      const nanoLive = b.screen === "nano" && web.model === "chrome" && screens.web[b.id];
+      if (nanoLive) b = { ...b, screen: `web:${b.id}` };
       if (b.screen.startsWith("web:")) {
         // The web app, recorded by capture.cjs: the screencast's frames, resampled to a steady
         // 30 fps from the beat's mark (screens.json). A still screen holds its last frame.

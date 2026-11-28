@@ -121,7 +121,11 @@ const HIDE_BAR = `
   await page.waitForSelector("text=Save these cards", { timeout: 60000 });
   await page.evaluate(() => scrollTo(0, 0));
   mark("cards");
-  await pause(5000); // the "removed" line is visible here (VO: Nano makes the plan)
+  // Did the quote check leave anything out? The "catch" line of the voice-over says it did.
+  const leftOut = await page.locator("text=/Hearth left out \\d+ suggestion/").count();
+  console.log(leftOut ? "quote check: a suggestion was left out (catch beat is true)" : "quote check: NOTHING left out on this run (catch beat would be false)");
+  marks.push({ name: "left_out", abs: Date.now() / 1000, value: leftOut > 0 });
+  await pause(9500); // cards, then the "left out" line (VO: Nano makes the plan; the quote check)
   mark("cards_scroll");
   await scrollBy(520, 1600);
   await pause(1200);

@@ -26,7 +26,9 @@ and webcam. How it is made:
 The webcam is only on screen at the start (the hook) and small at the close. The demo runs in
 the web app; the moments that need Gemini Nano in Chrome (plan to cards with the quote check
 and review, the note, the recall, the drafted text, and the privacy ledger) show an amber
-"To record" box. Record them in Chrome with Gemini Nano and put them in those slots.
+"To record" box. A run of `capture.cjs` in Chrome with the real model (`CHROME_PROFILE=…`)
+writes `"model": "chrome"` into `frames.json`; `assemble.cjs` then fills those slots from it
+(marks in `screens.json`), so the whole demo comes from one real recording.
 
 ## How it maps to the recipe
 

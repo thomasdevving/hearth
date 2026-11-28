@@ -1,5 +1,5 @@
 {
-  "note": "Which recording plays under each demo beat. `web`: the web app recorded by capture.cjs, from a mark in frames.json plus `offset` seconds, resampled to 30 fps. `ios`: a part of an iOS Simulator recording (video/demo/clips/ios/); `from`/`to` in seconds, `lead` holds the first frame that long, `ranges` joins several parts. Either plays at 1×; a short part holds its last frame.",
+  "note": "Which recording plays under each demo beat. `web`: the web app (Gemini Nano beats too, once frames.json comes from Chrome with the real model) recorded by capture.cjs, from a mark in frames.json plus `offset` seconds, resampled to 30 fps. `ios`: a part of an iOS Simulator recording (video/demo/clips/ios/); `from`/`to` in seconds, `lead` holds the first frame that long, `ranges` joins several parts. Either plays at 1×; a short part holds its last frame.",
   "web": {
     "plan": {
       "mark": "plan",
@@ -27,6 +27,34 @@
     },
     "friend": {
       "mark": "friend",
+      "offset": 0
+    },
+    "cards": {
+      "mark": "cards",
+      "offset": 0
+    },
+    "catch": {
+      "mark": "cards",
+      "offset": 3.9
+    },
+    "control": {
+      "mark": "cards_scroll",
+      "offset": 0
+    },
+    "note": {
+      "mark": "note",
+      "offset": 0
+    },
+    "recall": {
+      "mark": "recall_ask",
+      "offset": 0
+    },
+    "draft": {
+      "mark": "draft",
+      "offset": 0
+    },
+    "ledger": {
+      "mark": "ledger",
       "offset": 0
     }
   },

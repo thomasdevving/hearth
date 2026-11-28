@@ -333,16 +333,24 @@ function theory(t) {
   const steps = [
     ["A robust score per signal", "z = (today \u2212 your median) / (1.4826 \u00b7 MAD), over your last 56 usual days, weekdays apart from weekends."],
     ["Only the direction that matters", "Later sleep counts, earlier does not. Signals in one domain are averaged; your own signs, and those that went with your low check-ins, weigh more."],
-    ["Trend tests, not single days", "EWMA and CUSUM, the textbook tools of quality control, on the daily index."],
+    ["Trend tests, not single days", null, [
+      "EWMA   S(d) = 0.3·D(d) + 0.7·S(d−1)    alarm: S > μ + 1.05σ",
+      "CUSUM  C(d) = max(0, C(d−1) + z − 0.5)  alarm: C > 4",
+    ]],
     ["No new normal", "Changed days never join your baseline, so a slow decline cannot become your usual."],
   ];
   fade(ease((s - 4.4) / 0.6), () => text("How it is computed", 1080, 300, font(700, 36, "Syne"), C.ink));
-  steps.forEach(([a, b], k) => fade(ease((s - 4.8 - k * 1.1) / 0.5), () => {
+  steps.forEach(([a, b, math], k) => fade(ease((s - 4.8 - k * 1.1) / 0.5), () => {
     const y = 340 + k * 150;
     g.beginPath(); g.arc(1102, y + 32, 22, 0, Math.PI * 2); g.fillStyle = C.mag; g.fill();
     centred(String(k + 1), 1102, y + 32, font(800, 24, "Syne"), "#fff");
     text(a, 1145, y + 40, font(700, 28), C.ink);
-    wrap(b, 1145, y + 76, 650, font(400, 22), C.ink2, 29);
+    if (b) wrap(b, 1145, y + 76, 650, font(400, 22), C.ink2, 29);
+    // The engine's own settings (shared/config/defaults.json, docs/04 §5.2): λ 0.3, L 2.5, k 0.5, h 4.
+    if (math) {
+      rr(1135, y + 56, 680, 74, 12, C.grey, C.line, 1.5);
+      math.forEach((m, i) => text(m, 1150, y + 84 + i * 30, font(500, 18, "Menlo"), C.ink));
+    }
   }));
   fade(ease((s - 9.5) / 0.6), () => text("Questionnaires are the validated PHQ-2 and PHQ-9, word for word; no model scores them.", 120, 900, font(500, 24), C.ink2));
   sciencePill();

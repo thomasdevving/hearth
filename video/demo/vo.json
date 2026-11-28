@@ -22,7 +22,7 @@
     ] },
     { "id": "gp", "clip": "c2", "in": 89.05, "out": 98.2, "pad": 0.6, "text": "For Sam's GP: the plan on one page, each sign in Sam's own words, and a FHIR copy for the practice, made on the device." },
     { "id": "watches", "clip": "c3", "in": 0.55, "out": 6.1, "pad": 2.2, "text": "Every signal comes from published research, and each one is compared only with your own usual days." },
-    { "id": "theory", "clip": "c3", "in": 9.0, "out": 22.8, "pad": 1.0, "text": "The maths is quality control: robust scores against your last eight weeks, then EWMA and CUSUM trend tests. Changed days never join the baseline, so a slow decline can't become normal." },
+    { "id": "theory", "clip": "c3", "in": 9.0, "out": 22.8, "pad": 4.0, "text": "The maths is quality control: robust scores against your last eight weeks, then EWMA and CUSUM trend tests. Changed days never join the baseline, so a slow decline can't become normal." },
     { "id": "arch", "clip": "c3", "in": 24.4, "out": 34.15, "pad": 1.2, "text": "Code computes every score. Gemini Nano reads your words on the device; cloud Gemini sees only weekly numbers, after you opt in. You confirm every card." },
     { "id": "numbers", "clip": "c2", "in": 156.75, "out": 164.95, "pad": 1.2, "text": "On fifty simulated people: drift noticed in a median of seven days, one false-alarm day per hundred, nothing left the browser." },
     { "id": "close", "clip": "c2", "in": 167.0, "out": 173.3, "pad": 2.5, "webcam": "pip", "text": "When your days drift, Hearth notices. Built with Firebase AI Logic and Gemini. Scan to try it." }
