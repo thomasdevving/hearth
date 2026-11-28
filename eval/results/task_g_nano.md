@@ -154,3 +154,34 @@ Choosing the final version: the brief says to take the best holdout precision am
 10-point gap rule. The only holdout numbers so far (v3, v4, v7) were measured on the old code, so v7 (best so far)
 and v9 (best on the new code) are each measured once more on the code they will ship with, and the better one
 is run a final time on both sets (holdout looks 4, 5 and 6).
+
+## After the tuning: three code fixes, v9 measured again (outside the original budget)
+
+After round 11 three small code fixes went onto `tune-g-nano` (not part of the tuning brief, which allowed no code
+changes; see docs/DECISIONS.md): on the device the rule schema asks for `quote` before the signal (0f0fe3a, order
+corrected in ef62139), a `places_visited` rule with a place_label is read as `place_visits` (3bf90e0), and the
+help filter also covers "Things that help me: …" on one line (942600a). The prompt stayed v9.
+
+The first order, `quote, signal, place_label`, made Gemini Nano hang: after the signal it wanted to close the rule,
+`place_label` was still required, and it wrote whitespace without end, so the eval stalled on the first case. With
+`quote, place_label, signal` every case returned (35 of 35 on the device in both runs).
+
+**Holdout looks 7 and 8 fall outside the original budget of 6 looks.** They were added afterwards on purpose to
+measure the code fixes, not to choose or change a prompt; no prompt was changed after seeing them.
+
+| Run | Version | Tuning P / R / Q / QF / ms | Holdout P / R / Q / QF / ms |
+|---|---|---|---|
+| 1 | v9 + fixes | 63 % / 74 % / 10 of 22 / 2 % / 6709 | 76 % / 88 % / 3 of 14 / 2 % / 6834 (look 7, outside budget) |
+| 2 | v9 + fixes | 61 % / 69 % / 9 of 22 / 2 % / 5445 | 72 % / 78 % / 8 of 14 / 2 % / 7101 (look 8, outside budget) |
+| avg | v9 + fixes | 62 % / 71.5 % / 9.5 of 22 / 2 % | 74 % / 83 % / 5.5 of 14 / 2 % |
+| before | v9 (round 6 and looks 5–6) | 64 % / 64.5 % / 11.5 of 22 | 69.5 % / 75 % / 7.5 of 14 |
+
+Effect of the fixes: recall up by about 7 points on tuning and 8 on holdout, holdout precision up by about 4.5,
+tuning precision unchanged within noise. Against the stop rule: tuning recall (71.5 %) and holdout recall (83 %)
+now pass, the gap rule passes, quote fails pass; tuning precision (62 %) and holdout precision (74 %, one point
+short) do not. Questions are now too few rather than too many (9.5 of 22, 5.5 of 14).
+
+What is left, from the raw output: with the quote first, Nano writes a quote for every warning sign and then picks a
+catch-all signal for the ones no sensor can see, `places_visited, lower` ("stop replying to messages", "I cancel
+plans", "don't open my post") or `routine_regularity, lower` ("stop cooking", "I forget to eat"). That is now the
+main cause of wrong rules and of missing questions, and a prompt question for a next round.
