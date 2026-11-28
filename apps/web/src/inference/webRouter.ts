@@ -51,6 +51,13 @@ export function signalSchema(s: object): object {
   items.properties = { quote, place_label, ...rest, signal: { type: "string", enum: ruleSignals(defaultConfig) } };
   const others = items.required.filter((k) => !["feature", "direction", "quote", "place_label"].includes(k));
   items.required = ["quote", "place_label", ...others, "signal"];
+  // Questions before rules: the model writes top-level fields in order too. With rules first it gave
+  // every warning sign a rule and the ones no sensor can see a catch-all signal (5.5 of 22
+  // questions); with questions first it wrote 22.5 of 22 (eval/results/task_g_nano.md).
+  const top = g as unknown as { properties: Record<string, unknown>; required: string[] };
+  const { personal_checkin_items, ...restTop } = top.properties;
+  top.properties = { personal_checkin_items, ...restTop };
+  top.required = ["personal_checkin_items", ...top.required.filter((k) => k !== "personal_checkin_items")];
   return g;
 }
 function cloudSchema(s: object): object {

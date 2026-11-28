@@ -244,3 +244,8 @@ What it did: questions went from 5.5 to 22.5 of 22, so Nano now writes the signs
 first and gives far fewer of them a catch-all rule (`routine_regularity` wrong 7 and 4 times instead of 8 and 11).
 The cost: some measurable signs also end up only as a question, so their rule is missed (recall −7.5), and in the
 second run more rule quotes failed the quote check (12 %).
+
+**Decision after the experiment (2026-11-29):** shipped anyway, by the project owner's choice, overriding the
+keep rule: questions first gives the questions people need for signs no sensor can see (22.5 of 22 instead of
+5.5), with precision 2 points higher; the recall cost (−7.5) is to be checked on the fresh holdout set, measured
+once at the end. No extra prompt rounds were run on this order.

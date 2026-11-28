@@ -1101,3 +1101,9 @@ Follow-up after the first Gemini Nano tuning rounds on this code (eval/results/t
   them is left for later if the confusion remains after re-measuring.
 - **Help lists on one line**: a line whose text before its first colon names helping ("Things
   that help me: a hot bath, a call with my sister") starts a help list, like "What helps:" did.
+- **Questions before rules on the device (2026-11-29)**: in the on-device G schema
+  `personal_checkin_items` now comes before `rules`. With rules first Nano gave every warning sign a
+  rule and the unmeasurable ones a catch-all signal (`routine_regularity`), leaving 5.5 of 22 expected
+  questions; with questions first it wrote 22.5 of 22, precision 68.5 % (was 66.5 %), recall 66 %
+  (was 73.5 %), two tuning runs each with prompt v16. Chosen for the questions despite the recall drop;
+  to be checked on the fresh holdout set.

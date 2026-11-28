@@ -78,6 +78,10 @@ describe("InferenceRouter (web, M5)", () => {
     // required after it, so the model can close the rule right after choosing).
     expect(Object.keys(items.properties)).toEqual(["quote", "place_label", "signal"]);
     expect(items.required).toEqual(["quote", "place_label", "signal"]);
+    // Questions come before rules, so signs no sensor can see are written as questions first.
+    const top = c as unknown as { properties: Record<string, unknown>; required: string[] };
+    expect(Object.keys(top.properties)).toEqual(["personal_checkin_items", "rules", "actions"]);
+    expect(top.required[0]).toBe("personal_checkin_items");
   });
 
   it("an on-device call that never answers is aborted after the time-out and falls back", async () => {
