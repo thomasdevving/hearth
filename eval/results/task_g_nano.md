@@ -249,3 +249,22 @@ second run more rule quotes failed the quote check (12 %).
 keep rule: questions first gives the questions people need for signs no sensor can see (22.5 of 22 instead of
 5.5), with precision 2 points higher; the recall cost (−7.5) is to be checked on the fresh holdout set, measured
 once at the end. No extra prompt rounds were run on this order.
+
+## Two prompt rounds on the questions-first schema (2026-11-29, tuning set only)
+
+Baseline: v16 with questions first (edd80e5), 68.5 % / 66 % / 22.5 of 22 / 8 %.
+
+| Round | Version | Change | Tuning P / R / Q / QF / ms | Kept |
+|---|---|---|---|---|
+| 15 | v18 | On v16: "personal_checkin_items come first in your answer"; before a question, check the table (a sign about sleep, walking, being at home, a named place or heart rate is a rule, never a question); example written in output order (questions, rules, actions) | 63 % / 65 % / 23 of 22 / 6 % / 7090 and 64 % / 71 % / 22 of 22 / 3 % / 6721 (avg 63.5 % / 68 %) | no |
+| 16 | v19 | On v16: only the example rewritten in output order (questions, rules, actions) | 67 % / 66 % / 28 of 22 / 4 % / 6677 and 66 % / 66 % / 24 of 22 / 4 % / 7135 (avg 66.5 % / 66 %) | no |
+
+**Round 15 (v18), not kept.** Precision 5 points lower. "A named place" in the check pulled people in as places
+(`place_visits` "friends", "mum").
+
+**Round 16 (v19), not kept.** Same recall, precision 2 points lower; quote fails fell from 8 % to 4 % and questions
+rose to 26 of 22, but the keep rule is on precision.
+
+**Result of the two rounds:** neither beat v16 on the questions-first schema, so **v16 stays the prompt**
+(68.5 % precision, 66 % recall, 22.5 of 22 questions on two tuning runs). Both allowed rounds are used. The fresh
+holdout set will show whether these numbers hold.
