@@ -114,3 +114,18 @@ after the last tuning round, each with its own prompt text.
 Overall the final prompt handles helps, denied signs and "only helps" texts well; the remaining errors are the
 same as on the tuning set: `places_visited` for anything near a place or a person, and named places written
 without "going to" ("no gym") turned into questions.
+
+**v16** (on the fixed code: quote first, signal last, place names read as place_visits, help lists on one line):
+- P1: late nights and "no gym" both right (the gym used to become a question). Good.
+- P2: late nights and lectures right; extra `routine_regularity`; cooking and mum's calls get no question.
+- P3: staying in and band practice right, shower question right; sleeping 11–12 hours missed.
+- P4: pottery class, sofa and "barely walks" all right, help as action. Good.
+- P5: bed late and "werk" (as a place) right; extra `routine_regularity`; meals get no question.
+- P6: hermit and gaming till 4am right; "ghost the group chat" became a place ("chat").
+- P7: denied sleep and work skipped, climbing wall right; extra `places_visited` and `routine_regularity`; friends
+  and emails get no question.
+- P8: only actions, nothing invented. Good.
+- P9: three feelings questions, no rules (acceptable, but more than needed).
+- P10: bed until noon and the gym right; walking missed.
+Compared with v9 the place and sleep rules are clearly better. What remains is the same as on the tuning set: signs
+no sensor can see get the catch-all `routine_regularity` (or a place) instead of a question.

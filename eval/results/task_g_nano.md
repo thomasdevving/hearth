@@ -185,3 +185,41 @@ What is left, from the raw output: with the quote first, Nano writes a quote for
 catch-all signal for the ones no sensor can see, `places_visited, lower` ("stop replying to messages", "I cancel
 plans", "don't open my post") or `routine_regularity, lower` ("stop cooking", "I forget to eat"). That is now the
 main cause of wrong rules and of missing questions, and a prompt question for a next round.
+
+## Prompt rounds on the fixed code (tuning set only)
+
+The holdout budget is used up (6 looks, plus looks 7 and 8 for the code fixes), so these rounds use the tuning set
+only, two runs per version, compared with v9 on the fixed code (62 % / 71.5 % / 9.5 of 22 questions).
+
+| Round | Version | Change | Tuning P / R / Q / QF / ms | Kept |
+|---|---|---|---|---|
+| 12 | v15 | On v9: a rule's quote must be about sleep, walking, home, going out or a place, or heart rate, else a question; "places_visited and routine_regularity are not for signs that fit nowhere else"; three lines shortened | 58 % / 71 % / 4 of 22 / 2 % / 5113 (second run stopped: clearly worse) | no |
+| 13 | v16 | On v9: the example lists each rule in the order Nano now writes it (quote, place, then signal); the routine_regularity line is removed from the table | 67 % / 76 % / 7 of 22 / 2 % / 5492 and 66 % / 71 % / 4 of 22 / 4 % / 5693 (avg 66.5 % / 73.5 %) | yes |
+| 14 | v17 | On v16: "rules: only signs that fit a line of the table; most texts have one to three. Every other warning sign waits for personal_checkin_items, which come right after" | 64 % / 71 % / 4 of 22 / 9 % / 4763 and 64 % / 71 % / 5 of 22 / 6 % / 5303 (avg 64 % / 71 %) | no |
+
+**Round 12 (v15), not kept.** Naming the two catch-all signals made Nano use them more (`routine_regularity` wrong
+10 times, `places_visited` 10), and questions fell to 4 of 22.
+
+**Round 13 (v16), kept.** Precision +4.5 and recall +2 over v9 on the fixed code. `routine_regularity` is still
+the catch-all for signs no sensor can see (wrong 8 and 11 times: "I eat badly", "stop cooking", "I cancel plans",
+"I forget to eat"), even without its table line: it is one of the choices in the on-device schema itself, so the
+prompt cannot take it away. Questions fell to 5.5 of 22.
+
+**Round 14 (v17), not kept.** The count hint changed nothing (64 / 71, questions 4.5 of 22). In the first attempt one
+case (`typos`) hung again: Nano wrote whitespace without end, as with the first field order. Six direct calls on
+the same text all returned in 4–7 s, so it is rare (about 1 in 200 calls so far), but an on-device call has no
+time-out, so in the app it would leave plan setup waiting for ever.
+
+### Result of the prompt rounds on the fixed code
+
+**v16 is the new prompt** (608 words): tuning 66.5 % precision / 73.5 % recall on average, against 62 % / 71.5 % for
+v9 on the same code. Holdout was not measured for v16 (budget used up), so it is not known whether the gain holds.
+The targets are still not reached. Questions are now too few (5.5 of 22).
+
+The main remaining error is structural: the on-device schema offers `routine_regularity, lower` (and
+`places_visited, lower`) as choices, and because `rules` comes before `personal_checkin_items` in the schema, Nano
+writes a rule for every warning sign first and gives the ones no sensor can see the nearest catch-all. Taking the
+routine line out of the prompt did not stop that, and naming the catch-alls made it worse (v15). Options in code:
+leave `routine_regularity` out of the on-device signal list (one expected rule in 35 tuning cases), or put
+`personal_checkin_items` before `rules` in the on-device schema (the guardrail already drops a question whose quote
+overlaps a rule); and give on-device calls a time-out.
