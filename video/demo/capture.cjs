@@ -1,6 +1,7 @@
 // Records the live-demo part of the jury video from the real web app (docs: video/demo/README.md).
 //   node video/demo/capture.cjs                 → stand-in model (eval/fake-language-model.js)
-//   CHROME_PROFILE=<dir> node video/demo/capture.cjs   → your own Chrome with Gemini Nano (untested here)
+//   CHROME_PROFILE=<dir> node video/demo/capture.cjs   → your own Chrome with Gemini Nano
+//   add CLOUD=1 for the cloud part (consent, weekly reflection, clinician link); needs Firebase
 // Needs the app on HEARTH_URL (default http://localhost:4173, `npm run build -w apps/web && npx vite preview`).
 // Writes JPEG frames with timestamps to video/demo/frames_web/ and frames.json; assemble.cjs cuts the
 // demo beats out of them by mark (screens.json), at 30 fps.
@@ -77,7 +78,8 @@ const HIDE_BAR = `
     const inView = await el.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight - 190; });
     if (!inView) { await el.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "smooth" })); await pause(650); }
     await pause(200);
-    const b = await el.boundingBox();
+    // Aim at the first line box: a link that wraps over two lines has empty space at its centre.
+    const b = await el.evaluate((e) => { const r = e.getClientRects()[0] ?? e.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; });
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 14 });
     await pause(120);
     await page.mouse.down(); await pause(90); await page.mouse.up();
@@ -92,7 +94,13 @@ const HIDE_BAR = `
     await pause(200);
   };
 
-  // Setup, not recorded: onboarding.
+  // Setup, not recorded. CLEAR=1 first deletes Hearth's stored data for this one site in this
+  // browser profile (IndexedDB, local storage), so the demo starts fresh; nothing else is touched.
+  if (process.env.CLEAR) {
+    const c = await ctx.newCDPSession(page);
+    await c.send("Storage.clearDataForOrigin", { origin: new URL(BASE).origin, storageTypes: "indexeddb,local_storage,cache_storage,service_workers" });
+    await c.detach();
+  }
   await page.goto(BASE + "/#/onboarding");
   await page.click("text=Start with Hearth"); await page.click("text=Set up my plan");
   await page.waitForSelector("textarea");
@@ -215,6 +223,44 @@ const HIDE_BAR = `
   await page.evaluate(() => scrollTo(0, 0));
   mark("ledger");
   await pause(3600);
+
+  // 8. The cloud half, only with consent (CLOUD=1, a build with Firebase configured):
+  //    allow the cloud model, check what would be shared, Gemini's weekly reflection, a 7-day
+  //    link for the clinician, and the one cloud call in the ledger with what was sent.
+  if (process.env.CLOUD) {
+    await tap("nav.tabs a:has-text('Settings')", { hold: 300 });
+    await page.evaluate(() => scrollTo(0, 0));
+    mark("cloud_consent");
+    await pause(700);
+    await tap('input[aria-label="Allow the cloud model"]', { hold: 900 });
+    await tap("button:has-text('Weekly reflection')", { hold: 300 });
+    await tap("a:has-text('Review what would be shared')", { hold: 200 });
+    await page.waitForSelector("h1:has-text('What would be shared'), button:has-text('Share weekly summaries')");
+    await page.evaluate(() => scrollTo(0, 0));
+    mark("cloud_preview");
+    await pause(2200);
+    await tap("button:has-text('Share weekly summaries')", { hold: 300 });
+    await page.waitForFunction(() => document.querySelector(".item-text") && !document.body.innerText.includes("Writing the reflection"), null, { timeout: 90000 });
+    await page.evaluate(() => scrollTo(0, 0));
+    const badge = await page.locator(".badge").first().textContent().catch(() => "");
+    console.log(badge?.trim() === "cloud" ? "cloud: the weekly reflection was written by Gemini in the cloud" : `cloud: the reflection is NOT from the cloud (badge: ${badge?.trim() || "none"})`);
+    mark("cloud_reflection");
+    await pause(3200);
+    await tap("nav.tabs a:has-text('Settings')", { hold: 300 });
+    await tap("button:has-text('Share with your clinician')", { hold: 300 });
+    await page.evaluate(() => scrollTo(0, 0));
+    mark("share");
+    await tap("button:has-text('Create a link')", { hold: 300 });
+    const made = await page.waitForSelector("text=Valid for 7 days", { timeout: 90000 }).then(() => true).catch(() => false);
+    console.log(made ? "cloud: the clinician link was created" : "cloud: the clinician link was NOT created");
+    mark("share_link");
+    await pause(2600);
+    await tap("nav.tabs a:has-text('Privacy')", { hold: 300 });
+    await page.evaluate(() => scrollTo(0, 0));
+    mark("ledger_cloud");
+    await tap(page.locator("button", { hasText: "What was sent" }).first(), { hold: 300 });
+    await pause(3200);
+  }
   mark("end");
 
   await cdp.send("Page.stopScreencast");

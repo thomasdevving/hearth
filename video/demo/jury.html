@@ -188,11 +188,11 @@ async function demo(t) {
     rr(x, py + 300, w, 380, 26, C.amberBg, "#f0c890", 2.5, [12, 9]);
     centred("To record", x + w / 2, py + 370, font(700, 30, "Syne"), C.amber);
     wrap(b.nano, x + w / 2, py + 430, w - 60, font(600, 26), C.ink, 36, "center");
-    centred("Gemini Nano, in Chrome", x + w / 2, py + 640, font(500, 20), C.amber);
+    centred(b.rec || "Gemini Nano, in Chrome", x + w / 2, py + 640, font(500, 20), C.amber);
   }
   const first = DEMO.find((x) => x.n === b.n);
   const kc = ease((local - first.start) / 0.6);
-  label(`Live demo  \u00b7  ${b.n} / 9`, 140, 200);
+  label(`Live demo  \u00b7  ${b.n} / ${Math.max(...DEMO.map((x) => x.n))}`, 140, 200);
   fade(b === first ? kc : 1, () => {
     const y = wrap(b.title, 140, 290, 960, font(700, 62, "Syne"), C.ink, 74);
     wrap(b.sub, 140, y + 70, 900, font(400, 32), C.ink2, 44);

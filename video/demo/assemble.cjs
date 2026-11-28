@@ -32,28 +32,32 @@ for (const s of vo.sections) {
   if (s.beats) {
     const sec = { id: s.id, start: t, beats: [] };
     for (let b of s.beats) {
-      const len = b.out - b.in + b.pad;
-      pieces.push([b.clip, b.in, b.out, t]);
+      // A beat with no clip yet (a line still to record) is a silent placeholder of `len` s.
+      const len = b.clip ? b.out - b.in + b.pad : b.len;
+      if (b.clip) pieces.push([b.clip, b.in, b.out, t]);
       const beat = { ...b, start: t - sec.start, len };
       // A Gemini Nano beat plays from the web recording only when that recording was made in
       // Chrome with the real model (frames.json "model": "chrome"); otherwise it stays a placeholder.
-      const nanoLive = b.screen === "nano" && web.model === "chrome" && screens.web[b.id];
+      const nanoLive = (b.screen === "nano" || b.screen === "cloud") && web.model === "chrome" && screens.web[b.id] && web.marks.some((m) => m.name === (screens.web[b.id].ranges?.[0][0] ?? screens.web[b.id].mark));
       if (nanoLive) b = { ...b, screen: `web:${b.id}` };
       if (b.screen.startsWith("web:")) {
         // The web app, recorded by capture.cjs: the screencast's frames, resampled to a steady
         // 30 fps from the beat's mark (screens.json). A still screen holds its last frame.
         const sc = screens.web[b.screen.slice(4)];
         if (!sc) throw new Error(`no screen ${b.screen} in screens.json`);
-        const at = web.marks.find((m) => m.name === sc.mark)?.at;
-        if (at == null) throw new Error(`no mark ${sc.mark} in frames.json`);
+        const markAt = (name) => { const m = web.marks.find((x) => x.name === name); if (!m) throw new Error(`no mark ${name} in frames.json`); return m.at; };
+        // One run from a mark, or several [mark, offset, seconds] ranges cut together.
+        const parts = sc.ranges ? sc.ranges.map(([m, off, dur]) => ({ from: markAt(m) + off, dur })) : [{ from: markAt(sc.mark) + (sc.offset ?? 0), dur: Infinity }];
         beat.dir = `web_${b.id}`;
         const out = path.join(DIR, "frames", beat.dir);
         fs.rmSync(out, { recursive: true, force: true });
         fs.mkdirSync(out, { recursive: true });
         const n = Math.ceil(len * FPS);
-        let j = 0;
         for (let k = 0; k < n; k++) {
-          const ft = at + (sc.offset ?? 0) + k / FPS;
+          let lt = k / FPS, p = 0;
+          while (p < parts.length - 1 && lt >= parts[p].dur) { lt -= parts[p].dur; p++; }
+          const ft = parts[p].from + lt;
+          let j = 0;
           while (j + 1 < web.frames.length && web.frames[j + 1].t <= ft) j++;
           fs.copyFileSync(path.join(DIR, "frames_web", web.frames[j].file), path.join(out, `f${String(k).padStart(5, "0")}.jpg`));
         }
