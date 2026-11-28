@@ -1,5 +1,5 @@
 // Renders video/demo/jury.html to video/demo/hearth-jury-draft.mp4 (1920×1080, 30 fps).
-//   node video/demo/capture.cjs        (records the live demo from the app on :4173)
+//   node video/demo/assemble.cjs       (voice-over, webcam and iOS frames, timeline.json)
 //   python3 -m http.server 8090 --bind 127.0.0.1 &   (from the repository root)
 //   node video/demo/build.cjs [--test 12,40,70]   (--test writes single frames only)
 const { chromium } = require("playwright");
@@ -9,7 +9,7 @@ const path = require("path");
 const os = require("os");
 
 const FPS = 30;
-const OUT = path.join(__dirname, "hearth-jury-draft.mp4");
+const OUT = path.join(__dirname, "hearth-jury.mp4");
 const testArg = process.argv.indexOf("--test");
 
 (async () => {
@@ -38,7 +38,10 @@ const testArg = process.argv.indexOf("--test");
     if (i % 300 === 0) console.log(`frame ${i}/${n}`);
   }
   await browser.close();
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(frames, "f%05d.png"), "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", OUT]);
+  // The voice-over from assemble.cjs, cut to the same timeline.
+  const vo = path.join(__dirname, "vo.wav");
+  const audio = fs.existsSync(vo) ? ["-i", vo, "-c:a", "aac", "-b:a", "192k", "-shortest"] : [];
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(frames, "f%05d.png"), ...audio, "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", OUT]);
   fs.rmSync(frames, { recursive: true, force: true });
   console.log("wrote", OUT, (fs.statSync(OUT).size / 1e6).toFixed(1), "MB", "errors", errs);
 })();

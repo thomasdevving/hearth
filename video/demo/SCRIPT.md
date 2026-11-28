@@ -3,16 +3,23 @@
 Updated 28 Nov 2026 for the feature freeze: current button names, personal weights in the
 "What Hearth watches" line, and only numbers that have been measured.
 
-Draft video: `video/demo/hearth-jury-draft.mp4` (1920×1080). The small timecode in the top
-right corner of every frame matches the times below, so you can line up your webcam clips and
-voice-over in any editor (CapCut, iMovie, Premiere, DaVinci).
+Video: `video/demo/hearth-jury.mp4` (1920×1080, about 2:41), with Thomas's own voice-over
+and webcam. How it is made:
 
-- **WEBCAM** = a placeholder. Put your own clip on top of it.
-- **VO** = voice-over over the screen. About 2.5 words per second is a calm pace; every line
-  below fits its slot at that pace.
-- The live demo plays at real speed (1×): nothing is sped up. Only waiting time at the cuts
-  is left out, and the time machine skips the simulated days.
-- The time limit is 3:00. The draft is 2:58, so keep your clips inside their placeholders.
+1. `video/demo/vo.json`: every spoken line with its cut points in the Photo Booth clips
+   (c0 = 17.05 #2 hook, c1 = 17.08, c2 = 17.09 #2, c3 = 17.20 #2). Cuts sit in the pauses, so
+   false starts ("Gemini– Gemini Nano", "The maths? The maths is") are left out.
+2. `video/demo/screens.json`: which part of each iOS Simulator recording plays under a demo
+   line (launch arguments `-HearthDemo YES -HearthDemoChange YES …`, see DemoData.swift).
+3. `node video/demo/assemble.cjs` cuts the voice-over (`vo.wav`), the webcam and iOS frames
+   and writes `timeline.json`; `node video/demo/build.cjs` renders `jury.html` and adds the
+   voice-over. The clips are not in git (`video/demo/clips/`).
+
+The webcam is only on screen at the start (the hook) and small at the close. The demo runs on
+the iPhone app; the moments that need Gemini Nano in Chrome (plan to cards with the quote
+check and review, the note, the recall, the drafted text, and the privacy ledger) show an amber
+"To record" box. Record them
+in Chrome with Gemini Nano and put them in those slots.
 
 ## How it maps to the recipe
 

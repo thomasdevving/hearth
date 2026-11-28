@@ -17,4 +17,7 @@ firebase-debug.log
 video/demo/frames/
 video/demo/out/
 video/demo/frames.json
+video/demo/clips/
+video/demo/vo.wav
+video/demo/timeline.json
 video/clinicians/out/

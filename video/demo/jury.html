@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8" />
-<title>Hearth · jury demo (draft with webcam placeholders)</title>
+<title>Hearth · jury demo</title>
 <style>
   @font-face { font-family: "Syne"; src: url("../../node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2") format("woff2"); font-weight: 400 800; }
   @font-face { font-family: "Outfit"; src: url("../../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
@@ -22,7 +22,7 @@ const cv = document.getElementById("c");
 const g = cv.getContext("2d");
 const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 const font = (w, s, fam = "Outfit") => `${w} ${s}px ${fam}`;
-const ONE_LINER = "Hearth notices when your days drift from your usual pattern, and reminds you what helps, in your own words, on your own device.";
+const ONE_LINER = "Hearth notices when your days drift, and reminds you what helps, in your own words.";
 const GITHUB = "github.com/thomasdevving/hearth";
 const SITE = "hearth-9de01.web.app";
 const SCIENCE_URL = "hearth-9de01.web.app/science";
@@ -89,49 +89,34 @@ function timecode(t) { const m = Math.floor(t / 60), s = Math.floor(t % 60); ret
 // ---------- timeline ----------
 // Live demo: ranges of the recording, given as [mark, offset in s] from frames.json (capture.cjs),
 // so the timeline follows any new recording. `hold` freezes one frame for `dur` seconds.
-const DEMO = [
-  // Everything at 1× (no fast-forward); only the time machine's own jumps skip simulated days.
-  { from: ["plan", 1.5], to: ["cards", 0], n: 1, title: "Sam adds their own early signs", sub: "Hearth already watches research-based signals for everyone. Sam\u2019s own signs make it sharper." },
-  { from: ["cards", 0], to: ["cards", 4.0], n: 2, title: "Gemini Nano turns it into a plan, on the device", sub: "Signs to watch, check-in questions, what helps." },
-  { hold: ["cards", 4.0], dur: 5.0, n: 2, title: "Gemini Nano turns it into a plan, on the device", sub: "Signs to watch, check-in questions, what helps.", callout: "catch" },
-  { from: ["cards", 4.0], to: ["cards_scroll", 3.4], n: 3, title: "Sam stays in control", sub: "Untick anything that is not right. Then save." },
-  { from: ["jump_holiday", 0], to: ["holiday_check", 0], n: 4, title: "Day 61: \u201cI\u2019m in Spain this week\u201d", sub: "The time machine replays Sam\u2019s simulated sensor data." },
-  { from: ["holiday_check", 0], to: ["holiday_check", 5.3], n: 4, title: "One question, and Sam decides", sub: "Gemini Nano reads the note; nothing changes until Sam says yes." },
-  { from: ["jump_change", 0], to: ["changed", 0], n: 5, title: "Day 109", sub: "Sam\u2019s days have been drifting for six days." },
-  { from: ["changed", 0], to: ["why", 0], n: 5, title: "Hearth notices", sub: "Later sleep, higher resting heart rate: computed by the engine, not the model." },
-  { from: ["why", 0], to: ["why", 5.4], n: 5, title: "Why? Against Sam\u2019s own usual days", sub: "Each signal against Sam\u2019s usual range. One bad day doesn\u2019t count; the trend does." },
-  { from: ["checkin", 0], to: ["checkin_text", 5.8], n: 6, title: "A 20-second check-in", sub: "Three taps, Sam\u2019s own questions, and a line in Sam\u2019s own words." },
-  { from: ["recall_ask", 0], to: ["recall_card", 0], n: 7, title: "Gemini Nano recognises one of Sam\u2019s signs", sub: "By meaning, on the device. Sam confirms it.", callout: "recall" },
-  { from: ["recall_card", 0], to: ["draft", 0], n: 7, title: "What helped last time", sub: "A note Sam saved after an earlier hard week, in Sam\u2019s own words." },
-  { from: ["draft", 0], to: ["draft", 5.4], n: 7, title: "Draft that text", sub: "Written on the device. Sam edits it and sends it, or not.", callout: "draft" },
-  { from: ["friend", 0], to: ["friend", 6.0], n: 8, title: "Call a friend", sub: "One tap to call or message Sam\u2019s people. Hearth itself never contacts anyone." },
-  { from: ["ledger", 0], to: ["end", -0.1], n: 9, title: "Nothing private left the device", sub: "Every model call is in the privacy ledger, with exactly what was sent." },
-];
 const T = {};
 let TOTAL = 0;
-/** Resolves the demo ranges against the recording's marks and lays out every section. */
-function layout(marks) {
-  const at = ([name, off]) => {
-    if (!(name in marks)) throw new Error(`mark ${name} missing in frames.json`);
-    return marks[name] + off;
-  };
-  let demoLen = 0;
-  for (const s of DEMO) {
-    if (s.hold) { s.holdAt = at(s.hold); s.len = s.dur; }
-    else { s.a = at(s.from); s.b = at(s.to); s.len = (s.b - s.a) / (s.speed || 1); }
-    s.start = demoLen; demoLen += s.len;
-  }
-  let cur = 0;
-  const seg = (name, len) => { T[name] = [cur, cur + len]; cur += len; };
-  seg("hook", 16); seg("problem", 8); seg("oneliner", 6); seg("demo", demoLen); seg("gp", 10); seg("watches", 11); seg("theory", 13); seg("arch", 10.5); seg("numbers", 8); seg("close", 8);
-  TOTAL = cur;
+let TL = null, DEMO = [];
+/** Section times and demo beats come from timeline.json (assemble.cjs), cut to the voice-over. */
+function layout(tl) {
+  TL = tl;
+  for (const sec of tl.sections) T[sec.id] = [sec.start, sec.start + sec.len];
+  DEMO = tl.sections.find((x) => x.id === "demo").beats;
+  TOTAL = tl.total;
+}
+const secOf = (id) => TL.sections.find((x) => x.id === id);
+
+// Frames of the webcam and the iOS Simulator, cached per file.
+const imgCache = new Map();
+async function frameImg(dir, i, count) {
+  const f = `frames/${dir}/f${String(Math.max(0, Math.min(count - 1, i))).padStart(5, "0")}.jpg`;
+  if (!imgCache.has(f)) { const im = new Image(); im.src = f; await im.decode(); imgCache.set(f, im); if (imgCache.size > 90) imgCache.delete(imgCache.keys().next().value); }
+  return imgCache.get(f);
 }
 
 // ---------- sections ----------
-function hook(t, k) {
-  bg(0.12, "L");
-  webcam(160, 90, 1600, 900, "WEBCAM  ·  0:00–0:22", ["Your opening: a personal moment, or someone you know,", "when the drift started long before anyone noticed.", "Replace this placeholder with your clip."]);
-  fade(ease((k - 0.15) / 0.1), () => { rr(60, 950, 560, 70, 18, "rgba(255,255,255,.95)"); logo(90, 997, 36); text("#BuildHybridAI 2026", 330, 995, font(500, 26), C.ink2); });
+async function hook(t) {
+  const sec = secOf("hook");
+  const im = await frameImg(sec.dir, Math.floor(t * 30), sec.count);
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+  // 3:2 webcam, cropped to fill 16:9
+  g.drawImage(im, 0, (H - W * (im.height / im.width)) / 2, W, W * (im.height / im.width));
+  fade(ease((t - 1.0) / 0.6), () => { rr(60, 950, 560, 70, 18, "rgba(255,255,255,.95)"); logo(90, 997, 36); text("#BuildHybridAI 2026", 330, 995, font(500, 26), C.ink2); });
 }
 function problem(t, k) {
   bg(0.18, "R");
@@ -165,53 +150,30 @@ function phone(img, x, y, h) {
   g.restore();
   return w;
 }
-let MODEL = "stand-in";
-let FRAMES = null, frameImg = null, frameFile = "";
-async function frameAt(rec) {
-  let lo = 0, hi = FRAMES.length - 1;
-  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (FRAMES[m].t <= rec) lo = m; else hi = m - 1; }
-  const f = FRAMES[lo].file;
-  if (f !== frameFile) { const im = new Image(); im.src = `frames/${f}`; await im.decode(); frameImg = im; frameFile = f; }
-  return frameImg;
-}
 async function demo(t) {
   const local = t - T.demo[0];
-  let s = DEMO[DEMO.length - 1];
-  for (const x of DEMO) if (local >= x.start && local < x.start + x.len) { s = x; break; }
-  const rec = s.hold ? s.holdAt : s.a + (local - s.start) * (s.speed || 1);
-  const img = await frameAt(rec);
+  let b = DEMO[DEMO.length - 1];
+  for (const x of DEMO) if (local >= x.start && local < x.start + x.len) { b = x; break; }
+  const img = b.dir ? await frameImg(b.dir, Math.floor((local - b.start) * 30), b.count) : null;
   bg(0.16, "L");
-  // phone
-  const ph = 960, pw = ph * (390 / 844) + 28;
-  phone(img, 1230, (H - ph - 28) / 2, ph);
-  // chapter
-  const firstOfChapter = DEMO.find((x) => x.n === s.n);
-  const kc = ease((local - firstOfChapter.start) / 0.6);
-  label(`Live demo  ·  ${s.n} / 9`, 140, 200);
-  fade(Math.max(kc, s === firstOfChapter ? kc : 1), () => {
-    const y = wrap(s.title, 140, 290, 960, font(700, 62, "Syne"), C.ink, 74);
-    wrap(s.sub, 140, y + 70, 900, font(400, 32), C.ink2, 44);
+  const ph = 960, pw = ph * (390 / 844) + 28, px = 1230, py = (H - ph - 28) / 2;
+  phone(img, px, py, ph);
+  if (!img) {
+    // Placeholder: this moment needs Gemini Nano and is recorded in Chrome later.
+    const x = px + 40, w = pw - 80;
+    rr(x, py + 300, w, 380, 26, C.amberBg, "#f0c890", 2.5, [12, 9]);
+    centred("To record", x + w / 2, py + 370, font(700, 30, "Syne"), C.amber);
+    wrap(b.nano, x + w / 2, py + 430, w - 60, font(600, 26), C.ink, 36, "center");
+    centred("Gemini Nano, in Chrome", x + w / 2, py + 640, font(500, 20), C.amber);
+  }
+  const first = DEMO.find((x) => x.n === b.n);
+  const kc = ease((local - first.start) / 0.6);
+  label(`Live demo  \u00b7  ${b.n} / 9`, 140, 200);
+  fade(b === first ? kc : 1, () => {
+    const y = wrap(b.title, 140, 290, 960, font(700, 62, "Syne"), C.ink, 74);
+    wrap(b.sub, 140, y + 70, 900, font(400, 32), C.ink2, 44);
   });
-  const CALLOUTS = {
-    catch: ["Caught and checked", "The model suggested a sign Sam never wrote: \u201cI stop walking my dog\u201d. Code checks every quote against Sam\u2019s own text, so it was left out, and Hearth says so."],
-    recall: ["Recalled by meaning, on the device", "\u201cAvoiding people again\u201d is matched to a sign Sam wrote months ago: \u201cstop replying to messages\u201d. Code checks the quote; Sam confirms."],
-    draft: ["Hearth never sends anything", "The text is drafted from Sam\u2019s own note, on the device. Sam edits it and opens it in Messages, or doesn\u2019t."],
-  };
-  if (s.callout) {
-    const k = ease((local - s.start) / 0.5);
-    const [head, body] = CALLOUTS[s.callout];
-    fade(k, () => {
-      rr(140, 560, 960, 230, 26, C.tint, C.mag, 3);
-      label(head, 180, 615);
-      wrap(body, 180, 670, 880, font(500, 30), C.ink, 42);
-    });
-  }
-  // draft label + webcam picture-in-picture
-  if (MODEL !== "chrome") {
-    rr(140, 92, 640, 48, 24, C.amberBg, "#f0c890", 2);
-    text("DRAFT: stand-in model. Re-record with Gemini Nano in Chrome", 162, 124, font(600, 20), C.amber);
-  }
-  webcam(140, 820, 360, 202, "WEBCAM (optional)", ["small, while you narrate"], true);
+  if (b.dir) text("iPhone app, live in the iOS Simulator", 140, 1010, font(500, 22), C.muted);
 }
 
 /** For the GP: the one-page plan Sam can print or share, explained part by part. */
@@ -447,7 +409,7 @@ function numbers(t) {
   }));
   fade(ease((s - 4.5) / 0.6), () => text("Simulated people from Hearth’s replay engine: tests of the method, not clinical results.", 120, 1000, font(400, 24), C.muted));
 }
-function close(t) {
+async function close(t) {
   bg(0.35, "R");
   const s = t - T.close[0];
   fade(ease(s / 0.8), () => {
@@ -467,12 +429,18 @@ function close(t) {
     g.drawImage(QR, 1330, 190, 320, 320);
     text("Try Hearth", 1490, 560, font(700, 26), C.ink, "center");
   });
-  webcam(1300, 660, 380, 214, "WEBCAM (optional)", ["your last line"], true);
+  const sec = secOf("close");
+  const k = Math.floor((t - T.close[0]) * 30);
+  if (k < sec.count) {
+    const im = await frameImg(sec.dir, k, sec.count);
+    g.save(); g.beginPath(); g.roundRect(1300, 660, 380, 253, 22); g.clip(); g.drawImage(im, 1300, 660, 380, 253); g.restore();
+    rr(1300, 660, 380, 253, 22, null, C.line, 2);
+  }
 }
 
 // ---------- render ----------
 async function render(t) {
-  if (t < T.problem[0]) hook(t, t / T.hook[1]);
+  if (t < T.problem[0]) await hook(t);
   else if (t < T.oneliner[0]) problem(t);
   else if (t < T.demo[0]) oneliner(t);
   else if (t < T.gp[0]) await demo(t);
@@ -481,14 +449,14 @@ async function render(t) {
   else if (t < T.arch[0]) theory(t);
   else if (t < T.numbers[0]) arch(t);
   else if (t < T.close[0]) numbers(t);
-  else close(t);
+  else await close(t);
   // cross-fade from white at each section start
   for (const k of Object.keys(T)) {
     const a = T[k][0]; if (a === 0) continue;
     if (t >= a && t < a + 0.45) { g.save(); g.globalAlpha = 1 - ease((t - a) / 0.45); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.restore(); }
   }
   // timecode for editing (top right, small)
-  text(timecode(t), W - 30, 40, font(500, 18), "rgba(110,100,112,.55)", "right");
+  if (new URLSearchParams(location.search).has("timecode")) text(timecode(t), W - 30, 40, font(500, 18), "rgba(110,100,112,.55)", "right");
 }
 
 let LOGO, FLOWER, FLOWER_L, QR, SAM, GPIMG, GP;
@@ -500,10 +468,7 @@ let LOGO, FLOWER, FLOWER_L, QR, SAM, GPIMG, GP;
   QR = await load("assets/qr-website.png");
   GPIMG = await load("assets/gp-page.png");
   GP = await (await fetch("assets/gp-page.json")).json();
-  const rec = await (await fetch("frames.json")).json();
-  FRAMES = rec.frames;
-  MODEL = rec.model;
-  layout(Object.fromEntries(rec.marks.map((m) => [m.name, m.at])));
+  layout(await (await fetch("timeline.json")).json());
   SAM = await (await fetch("../data.json")).json();
   await document.fonts.load('800 40px "Syne"'); await document.fonts.load('700 40px "Syne"'); await document.fonts.load('400 30px "Outfit"'); await document.fonts.load('700 30px "Outfit"');
   window.TOTAL = TOTAL; window.render = render; window.SECTIONS = T; window.ready = true;
