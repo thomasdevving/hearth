@@ -78,9 +78,28 @@ export function thinkingFor(model: string): { thinkingBudget: number } | { think
 
 let queue: Promise<unknown> = Promise.resolve();
 
+const TIMED_OUT = Symbol("timed out");
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | typeof TIMED_OUT> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<typeof TIMED_OUT>((resolve) => {
+    timer = setTimeout(() => resolve(TIMED_OUT), ms);
+  });
+  return Promise.race([p, limit]).finally(() => clearTimeout(timer));
+}
+/** The SDK keeps the on-device session to itself; destroy it so the model stops working on it. */
+function destroyOnDeviceSession(model: unknown): void {
+  try {
+    (model as { chromeAdapter?: { oldSession?: { destroy?: () => void } } }).chromeAdapter?.oldSession?.destroy?.();
+  } catch {
+    // already gone
+  }
+}
+
 export class WebInferenceRouter implements InferenceRouter {
   private ai: AI | null = null;
   private deviceAi: AI | null = null;
+  /** `onDeviceTimeoutMs` defaults to the config value; tests pass a short one. */
+  constructor(private readonly limits: { onDeviceTimeoutMs?: number } = {}) {}
   /**
    * The AI service reads App Check once, when it is created (@firebase/ai `getImmediate`).
    * Calls that may reach the cloud therefore use the main app, created only after App Check
@@ -146,26 +165,47 @@ export class WebInferenceRouter implements InferenceRouter {
         console.warn("cloud start", e);
       }
     }
-    const model = getGenerativeModel(this.aiInstance(mayCloud), {
-      mode: MODE[decision.mode],
-      onDeviceParams: {
-        createOptions: { ...CREATE_OPTIONS, ...(opts.image ? { expectedInputs: [...CREATE_OPTIONS.expectedInputs, { type: "image" as const }] } : {}), initialPrompts: [{ role: "system", content: [{ type: "text", value: prompt.text + liteNote }] }] },
-        promptOptions: { responseConstraint: onDeviceSchema(task === "G" ? signalSchema(schema) : schema) as object },
-      },
-      inCloudParams: {
-        model: GEMINI_MODEL,
-        systemInstruction: prompt.text,
-        generationConfig: { responseMimeType: "application/json", responseJsonSchema: cloudSchema(schema) as { [k: string]: unknown }, temperature: 0.2, maxOutputTokens: 4096, thinkingConfig: thinkingFor(GEMINI_MODEL) },
-      },
-    });
+    // One model per attempt, so an on-device call can be aborted on its own (signal in both the
+    // session's create options and the prompt options of Chrome's Prompt API).
+    const makeModel = (signal?: AbortSignal) =>
+      getGenerativeModel(this.aiInstance(mayCloud), {
+        mode: MODE[decision.mode],
+        onDeviceParams: {
+          createOptions: { ...CREATE_OPTIONS, ...(opts.image ? { expectedInputs: [...CREATE_OPTIONS.expectedInputs, { type: "image" as const }] } : {}), initialPrompts: [{ role: "system", content: [{ type: "text", value: prompt.text + liteNote }] }], ...(signal ? { signal } : {}) },
+          promptOptions: { responseConstraint: onDeviceSchema(task === "G" ? signalSchema(schema) : schema) as object, ...(signal ? { signal } : {}) },
+        },
+        inCloudParams: {
+          model: GEMINI_MODEL,
+          systemInstruction: prompt.text,
+          generationConfig: { responseMimeType: "application/json", responseJsonSchema: cloudSchema(schema) as { [k: string]: unknown }, temperature: 0.2, maxOutputTokens: 4096, thinkingConfig: thinkingFor(GEMINI_MODEL) },
+        },
+      });
     const message = buildUserMessage(task, finalInput);
     const blockAi = decision.mode === "ONLY_ON_DEVICE";
+    // A small on-device model can get stuck (endless whitespace inside the JSON) and the Prompt API
+    // has no limit of its own; without this, plan setup would wait for ever.
+    const onDevice = decision.mode === "ONLY_ON_DEVICE" || decision.mode === "PREFER_ON_DEVICE";
+    const timeoutMs = this.limits.onDeviceTimeoutMs ?? defaultConfig.onDeviceTimeoutMs;
 
     let lastId = "";
     for (let attempt = 1; attempt <= 2; attempt++) {
       const t0 = performance.now();
       const request = opts.image ? [message, { type: "inlineData" as const, inlineData: { mimeType: opts.image.mimeType, data: opts.image.data } }] : message;
-      const res = await withCapture(String(task), blockAi, () => model.generateContent(request));
+      const abort = onDevice ? new AbortController() : null;
+      const model = makeModel(abort?.signal);
+      const call = withCapture(String(task), blockAi, () => model.generateContent(request));
+      const settled = abort ? await withTimeout(call, timeoutMs) : await call;
+      if (settled === TIMED_OUT) {
+        abort?.abort();
+        destroyOnDeviceSession(model);
+        // Let the aborted call finish before the next queued call starts.
+        await withTimeout(call, 2000);
+        const id = await this.ledger({ ...base, ranOn: "on_device", outcome: "timeout", attempts: attempt, latencyMs: Math.round(performance.now() - t0), bytesSent: 0, payloadSent: null });
+        console.warn(`task ${task}: the on-device model did not answer within ${timeoutMs} ms`);
+        setModelStatus({ last: { task: String(task), ranOn: "none" } });
+        return { ok: false, reason: "timeout", fallbackUsed: true, ledgerId: id };
+      }
+      const res = settled;
       const latencyMs = Math.round(performance.now() - t0);
       const sent = res.bodies.map((b) => b.body).join("\n");
       const ranOn: "on_device" | "cloud" = res.result?.response.inferenceSource === "on_device" ? "on_device" : res.bodies.length > 0 || res.result?.response.inferenceSource === "in_cloud" ? "cloud" : "on_device";

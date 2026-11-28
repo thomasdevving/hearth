@@ -3,7 +3,7 @@ import { SAM_PLAN_TEXT, SAM_HOLIDAY_TEXT, type VerifiedPlan, type VerifiedContex
 import { db, updateSettings } from "../src/store/db";
 import { WebInferenceRouter, onDeviceSchema, buildUserMessage } from "../src/inference/webRouter";
 import { installNetworkLog } from "../src/inference/netlog";
-import { installFakeLanguageModel, removeFakeLanguageModel, fakeCalls } from "./fakeLanguageModel";
+import { installFakeLanguageModel, installHangingLanguageModel, removeFakeLanguageModel, fakeCalls, hanging } from "./fakeLanguageModel";
 
 const requests: string[] = [];
 
@@ -78,6 +78,26 @@ describe("InferenceRouter (web, M5)", () => {
     // required after it, so the model can close the rule right after choosing).
     expect(Object.keys(items.properties)).toEqual(["quote", "place_label", "signal"]);
     expect(items.required).toEqual(["quote", "place_label", "signal"]);
+  });
+
+  it("an on-device call that never answers is aborted after the time-out and falls back", async () => {
+    installHangingLanguageModel();
+    const r = new WebInferenceRouter({ onDeviceTimeoutMs: 50 });
+    const g = await r.run<VerifiedPlan>("G", { text: SAM_PLAN_TEXT }, { sourceText: SAM_PLAN_TEXT });
+    expect(g).toMatchObject({ ok: false, reason: "timeout", fallbackUsed: true });
+    // Aborted through the signal in the Prompt API options, session destroyed, no second attempt.
+    expect(hanging.prompts).toBe(1);
+    expect(hanging.aborted).toBe(1);
+    expect(hanging.createSignals).toBe(1);
+    expect(hanging.destroyed).toBeGreaterThanOrEqual(1);
+    const ledger = await db.ledger.toArray();
+    expect(ledger).toHaveLength(1);
+    expect(ledger[0]).toMatchObject({ task: "G", outcome: "timeout", ranOn: "on_device", attempts: 1, bytesSent: 0, payloadSent: null });
+    expect(requests).toEqual([]);
+    // The queue is free again: the next call runs normally.
+    installFakeLanguageModel("available");
+    const h = await r.run<VerifiedContext | null>("H", { text: SAM_HOLIDAY_TEXT }, { sourceText: SAM_HOLIDAY_TEXT, verify: { today: "2026-08-17" } });
+    expect(h.ok).toBe(true);
   });
 
   it("with the on-device model off, S3 tasks fall back and nothing is sent", async () => {

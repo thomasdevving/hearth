@@ -49,3 +49,36 @@ export function removeFakeLanguageModel() {
   delete (globalThis as unknown as { LanguageModel?: unknown }).LanguageModel;
   delete (window as unknown as { LanguageModel?: unknown }).LanguageModel;
 }
+
+/** A model that never answers, like Gemini Nano stuck writing whitespace. Records aborts and destroys. */
+export const hanging = { prompts: 0, aborted: 0, destroyed: 0, createSignals: 0 };
+export function installHangingLanguageModel() {
+  hanging.prompts = 0;
+  hanging.aborted = 0;
+  hanging.destroyed = 0;
+  hanging.createSignals = 0;
+  class HangingLM {
+    static async availability() {
+      return "available";
+    }
+    static async create(opts?: { signal?: AbortSignal }) {
+      if (opts?.signal) hanging.createSignals++;
+      return {
+        prompt(_contents: unknown, promptOptions?: { signal?: AbortSignal }) {
+          hanging.prompts++;
+          return new Promise((_resolve, reject) => {
+            promptOptions?.signal?.addEventListener("abort", () => {
+              hanging.aborted++;
+              reject(new DOMException("The operation was aborted.", "AbortError"));
+            });
+          });
+        },
+        destroy() {
+          hanging.destroyed++;
+        },
+      };
+    }
+  }
+  (globalThis as unknown as { LanguageModel?: unknown }).LanguageModel = HangingLM;
+  (window as unknown as { LanguageModel?: unknown }).LanguageModel = HangingLM;
+}

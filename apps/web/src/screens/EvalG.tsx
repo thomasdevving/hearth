@@ -34,7 +34,7 @@ export function EvalG() {
       const res = await router().run<VerifiedPlan>("G", { text: c.text }, { sourceText: c.text, verify: { sourceText: c.text, cfg }, onRaw: (r) => (raw = r), promptText: custom ? promptText : undefined });
       const ms = Math.round(performance.now() - t0);
       const entry = res.ledgerId ? await db.ledger.get(res.ledgerId) : undefined;
-      out.push(scoreCase(c, res.ok ? res.value : null, raw, res.ok ? "ok" : res.reason === "invalid_output" ? "invalid_output" : res.reason === "error" ? "error" : "fallback", res.ok ? res.ranOn : (entry?.ranOn ?? "none"), res.ok ? ms : null));
+      out.push(scoreCase(c, res.ok ? res.value : null, raw, res.ok ? "ok" : res.reason === "invalid_output" ? "invalid_output" : res.reason === "error" ? "error" : res.reason === "timeout" ? "timeout" : "fallback", res.ok ? res.ranOn : (entry?.ranOn ?? "none"), res.ok ? ms : null));
       setResults([...out]);
     }
     setBusy(false);

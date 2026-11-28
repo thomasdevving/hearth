@@ -287,7 +287,7 @@ export function PlanSetup({ params }: { params: Record<string, string> }) {
   if (status.kind === "fallback") {
     return (
       <Screen title="Your plan">
-        <p>The on-device model is not available, so fill this in by hand. It stays on this device.</p>
+        <p>{status.reason === "timeout" ? "The on-device model took too long, so fill this in by hand." : "The on-device model is not available, so fill this in by hand."} It stays on this device.</p>
         {(warning.trim() || helps.trim()) && (
           <div className="you-wrote">
             <small>You wrote</small>

@@ -2,7 +2,7 @@ import type { TaskId, VerifyContext } from "@hearth/engine";
 
 export type TaskResult<T> =
   | { ok: true; value: T; ranOn: "on_device" | "cloud"; ledgerId: string }
-  | { ok: false; reason: "no_model" | "no_consent" | "invalid_output" | "error" | "offline"; fallbackUsed: boolean; ledgerId: string };
+  | { ok: false; reason: "no_model" | "no_consent" | "invalid_output" | "error" | "offline" | "timeout"; fallbackUsed: boolean; ledgerId: string };
 
 export interface RunOptions {
   sourceText?: string; // the user's text, for quote checks (S3 tasks)

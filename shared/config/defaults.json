@@ -59,6 +59,7 @@
   "onsetLookbackDays": 28,
   "onsetRiskMin": 1,
   "onsetSustainDays": 2,
+  "onDeviceTimeoutMs": 30000,
   "phone": { "enabled": false, "thresholds": [0, 30, 60, 120, 180, 240, 360] },
   "featureFloors": {
     "steps": 300,

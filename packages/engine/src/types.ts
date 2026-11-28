@@ -288,7 +288,7 @@ export interface LedgerEntry {
   dataClass: DataClass;
   decision: RouteDecision;
   ranOn: "on_device" | "cloud" | "none";
-  outcome: "ok" | "invalid_output" | "error" | "fallback";
+  outcome: "ok" | "invalid_output" | "error" | "fallback" | "timeout";
   attempts: number;
   latencyMs: number | null;
   bytesSent: number; // 0 when on-device
@@ -465,6 +465,7 @@ export interface Config {
   onsetLookbackDays: number; // explain.ts: how far before a changed stretch to look for what moved first
   onsetRiskMin: number; // explain.ts: risk-directed deviation that counts as "moved"
   onsetSustainDays: number; // explain.ts: of three days in a row, how many must have moved
+  onDeviceTimeoutMs: number; // web router: an on-device model call is aborted after this long
   phone: { enabled: boolean; thresholds: number[] };
   featureFloors: Record<string, number>;
   promptVersions: Record<string, string>;
