@@ -223,3 +223,24 @@ routine line out of the prompt did not stop that, and naming the catch-alls made
 leave `routine_regularity` out of the on-device signal list (one expected rule in 35 tuning cases), or put
 `personal_checkin_items` before `rules` in the on-device schema (the guardrail already drops a question whose quote
 overlaps a rule); and give on-device calls a time-out.
+
+## Schema order experiment: questions before rules on the device (2026-11-29)
+
+Code on `tune-g-nano` after 5a2bb16 (on-device time-out). Prompt v16 unchanged. The only change: in the on-device
+G schema `personal_checkin_items` comes before `rules` (inside a rule still quote, place_label, signal). Tuning set
+only, two runs; the holdout was not looked at.
+
+| Order | Run | Tuning P / R / Q / QF / ms | Outcomes |
+|---|---|---|---|
+| rules first (current) | avg of round 13 | 66.5 % / 73.5 % / 5.5 of 22 / 3 % | – |
+| questions first | 1 | 67 % / 69 % / 21 of 22 / 4 % / 6500 | 35 ok |
+| questions first | 2 | 70 % / 63 % / 24 of 22 / 12 % / 6428 | 35 ok |
+| questions first | avg | 68.5 % / 66 % / 22.5 of 22 / 8 % | – |
+
+**Not kept** under the agreed rule: precision is 2 points higher, but recall is 7.5 points lower (the rule allows
+at most 5). The schema change was reverted; no further prompt rounds were run on it.
+
+What it did: questions went from 5.5 to 22.5 of 22, so Nano now writes the signs no sensor can see as questions
+first and gives far fewer of them a catch-all rule (`routine_regularity` wrong 7 and 4 times instead of 8 and 11).
+The cost: some measurable signs also end up only as a question, so their rule is missed (recall −7.5), and in the
+second run more rule quotes failed the quote check (12 %).
