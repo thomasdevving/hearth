@@ -41,13 +41,16 @@ export function onDeviceSchema(s: unknown): unknown {
  * turned back into feature and direction before the guardrails (`expandRuleSignals`).
  * The model writes fields in schema order, so `quote` comes first: it finds the person's words
  * before it picks a signal, instead of picking a signal and then looking for words to fit it.
+ * `signal` comes last: with a field still required after it, Nano wanted to close the rule
+ * and wrote whitespace without end (seen 2026-11-28), so the call never returned.
  */
 export function signalSchema(s: object): object {
   const g = structuredClone(s) as { properties: { rules: { items: { properties: Record<string, unknown>; required: string[] } } } };
   const items = g.properties.rules.items;
-  const { feature: _f, direction: _d, quote, ...rest } = items.properties;
-  items.properties = { quote, signal: { type: "string", enum: ruleSignals(defaultConfig) }, ...rest };
-  items.required = ["quote", "signal", ...items.required.filter((k) => k !== "feature" && k !== "direction" && k !== "quote")];
+  const { feature: _f, direction: _d, quote, place_label, ...rest } = items.properties;
+  items.properties = { quote, place_label, ...rest, signal: { type: "string", enum: ruleSignals(defaultConfig) } };
+  const others = items.required.filter((k) => !["feature", "direction", "quote", "place_label"].includes(k));
+  items.required = ["quote", "place_label", ...others, "signal"];
   return g;
 }
 function cloudSchema(s: object): object {

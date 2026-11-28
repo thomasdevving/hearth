@@ -1091,7 +1091,9 @@ Follow-up after the first Gemini Nano tuning rounds on this code (eval/results/t
 - **Quote before signal on the device**: Nano writes fields in schema order. With `signal` first
   it picked a signal and then looked for words to fit, so nearly every sign became a rule and few
   questions were left (v8: 72 % precision before this branch, 61.5 % after). The on-device rule
-  schema now asks for `quote`, then `signal`, then `place_label`.
+  schema now asks for `quote`, then `place_label`, then `signal`. The signal has to be last:
+  with `place_label` still required after it, Nano wanted to close the rule and wrote
+  whitespace without end, so the call never returned.
 - **A place name means place_visits**: only place_visits takes a place_label. Nano often wrote one
   (gym, yoga, work) with the look-alike signal "places_visited, lower", and the label was thrown
   away. A places_visited rule with a place_label is now read as place_visits for that place. The
