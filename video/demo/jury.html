@@ -109,6 +109,28 @@ async function frameImg(dir, i, count) {
   return imgCache.get(f);
 }
 
+// A small webcam picture of you, centred on (cx, cy): eases in (fade, slight rise and scale)
+// and, past the last spoken word, eases out on its last frames instead of cutting.
+const smooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+async function pip(sec, s, cx, cy, { fadeIn = false, fadeOut = false } = {}) {
+  const tEnd = sec.count / 30;
+  const aIn = fadeIn ? smooth((s - 0.15) / 0.8) : 1;
+  const aOut = fadeOut ? 1 - smooth((s - (tEnd - 0.9)) / 0.9) : 1;
+  const a = Math.min(aIn, aOut);
+  if (a <= 0.001) return;
+  const im = await frameImg(sec.dir, Math.min(sec.count - 1, Math.floor(s * 30)), sec.count);
+  const sc = 0.94 + 0.06 * a, w = 380 * sc, h = 253 * sc;
+  const x = cx - w / 2, y = cy - h / 2 + (1 - a) * 18;
+  g.save();
+  g.globalAlpha = a;
+  g.shadowColor = "rgba(29,19,32,.18)"; g.shadowBlur = 30; g.shadowOffsetY = 12;
+  rr(x, y, w, h, 22, "#fff");
+  g.shadowColor = "transparent";
+  g.beginPath(); g.roundRect(x, y, w, h, 22); g.clip(); g.drawImage(im, x, y, w, h);
+  g.restore();
+  g.save(); g.globalAlpha = a; rr(x, y, w, h, 22, null, C.line, 2); g.restore();
+}
+
 // ---------- sections ----------
 async function hook(t) {
   const sec = secOf("hook");
@@ -118,7 +140,7 @@ async function hook(t) {
   g.drawImage(im, 0, (H - W * (im.height / im.width)) / 2, W, W * (im.height / im.width));
   fade(ease((t - 1.0) / 0.6), () => { rr(60, 950, 560, 70, 18, "rgba(255,255,255,.95)"); logo(90, 997, 36); text("#BuildHybridAI 2026", 330, 995, font(500, 26), C.ink2); });
 }
-function problem(t, k) {
+async function problem(t, k) {
   bg(0.18, "R");
   label("Today", 160, 220, C.amber);
   const lines = ["A relapse-prevention plan on paper.", "An appointment every few weeks.", "In between, the drift goes unnoticed."];
@@ -134,11 +156,13 @@ function problem(t, k) {
     text("Nobody has noticed yet.", tx, 772, font(700, 34), C.amber);
   });
   text("Sam is a simulated person from Hearth’s replay engine.", 160, 900, font(400, 22), C.muted);
+  await pip(secOf("problem"), t - T.problem[0], 1560, 800, { fadeIn: true });
 }
-function oneliner(t, k) {
+async function oneliner(t, k) {
   bg(0.3, "R");
   fade(ease((t - T.oneliner[0]) / 0.8), () => { logo(160, 300, 64); });
   fade(ease((t - T.oneliner[0] - 0.6) / 0.9), () => wrap(ONE_LINER, 160, 430, 1250, font(700, 62, "Syne"), C.ink, 80));
+  await pip(secOf("oneliner"), t - T.oneliner[0], 1560, 800, { fadeOut: true });
 }
 
 function phone(img, x, y, h) {
@@ -437,20 +461,14 @@ async function close(t) {
     g.drawImage(QR, 1330, 190, 320, 320);
     text("Try Hearth", 1490, 560, font(700, 26), C.ink, "center");
   });
-  const sec = secOf("close");
-  const k = Math.floor((t - T.close[0]) * 30);
-  if (k < sec.count) {
-    const im = await frameImg(sec.dir, k, sec.count);
-    g.save(); g.beginPath(); g.roundRect(1300, 660, 380, 253, 22); g.clip(); g.drawImage(im, 1300, 660, 380, 253); g.restore();
-    rr(1300, 660, 380, 253, 22, null, C.line, 2);
-  }
+  await pip(secOf("close"), s, 1490, 786.5, { fadeIn: true, fadeOut: true });
 }
 
 // ---------- render ----------
 async function render(t) {
   if (t < T.problem[0]) await hook(t);
-  else if (t < T.oneliner[0]) problem(t);
-  else if (t < T.demo[0]) oneliner(t);
+  else if (t < T.oneliner[0]) await problem(t);
+  else if (t < T.demo[0]) await oneliner(t);
   else if (t < T.gp[0]) await demo(t);
   else if (t < T.watches[0]) gp(t);
   else if (t < T.theory[0]) watches(t);

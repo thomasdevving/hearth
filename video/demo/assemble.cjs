@@ -85,7 +85,10 @@ for (const s of vo.sections) {
   if (s.webcam) {
     sec.webcam = s.webcam;
     sec.dir = `webcam_${s.id}`;
-    sec.count = frames(sec.dir, clip(s.clip), s.in, s.out, s.webcam === "full" ? "scale=1620:1080" : "scale=540:360");
+    // The small webcam at the close runs on a little past the last word, so it can fade out
+    // while you are still on camera rather than freezing.
+    const camOut = s.webcam === "pip" ? s.out + Math.min(s.pad, 1.6) : s.out;
+    sec.count = frames(sec.dir, clip(s.clip), s.in, camOut, s.webcam === "full" ? "scale=1620:1080" : "scale=540:360");
   }
   timeline.sections.push(sec);
   t += len;
