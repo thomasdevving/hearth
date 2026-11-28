@@ -19,5 +19,7 @@ video/demo/out/
 video/demo/frames.json
 video/demo/clips/
 video/demo/vo.wav
+video/demo/music.wav
+video/demo/frames_web/
 video/demo/timeline.json
 video/clinicians/out/

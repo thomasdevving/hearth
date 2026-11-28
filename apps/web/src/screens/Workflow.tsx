@@ -31,7 +31,7 @@ function StatusIcons() {
  * An iPhone 17 Pro-style frame (titanium rim, side buttons, Dynamic Island, status bar,
  * glass) tilted in 3D. Children are the screen's contents.
  */
-function PhoneFrame({ children }: { children: ReactNode }) {
+export function PhoneFrame({ children }: { children: ReactNode }) {
   return (
     <div className="phone-tilt">
       <div className="phone-body">

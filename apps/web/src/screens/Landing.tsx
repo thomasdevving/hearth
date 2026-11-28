@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { SiteNav, SiteFooter } from "../ui/SiteLayout";
 import { HeroDrift } from "./HeroDrift";
-import { Workflow, type WorkflowStep } from "./Workflow";
+import { PhoneFrame, Workflow, type WorkflowStep } from "./Workflow";
 import flowerWebp from "../assets/hero-flower.webp";
 import flowerPng from "../assets/hero-flower.png";
 import flowerPlan from "../assets/flower-plan-long.webp";
@@ -18,6 +18,9 @@ import shotWhy from "../assets/shots/why.webp";
 import shotHelped from "../assets/shots/helped.webp";
 import shotPeople from "../assets/shots/people.webp";
 import shotGp from "../assets/shots/gp.webp";
+import iosToday from "../assets/shots/ios-today.webp";
+import iosWhy from "../assets/shots/ios-why.webp";
+import iosPlan from "../assets/shots/ios-plan.webp";
 
 /** In-page links scroll instead of changing the hash, which is the app's router. */
 const scrollTo = (id: string) => (e: MouseEvent) => {
@@ -238,6 +241,13 @@ const privacySteps: WorkflowStep[] = [
   },
 ];
 
+/** Real screens of the native app, from the iOS Simulator with its demo data. */
+const IOS_SHOTS = [
+  { src: iosToday, alt: "Hearth on iPhone, Today: Changed, a person to call, and the user's own signal" },
+  { src: iosWhy, alt: "Hearth on iPhone, Why?: the middle of the night drawn against the user's usual range" },
+  { src: iosPlan, alt: "Hearth on iPhone, Your plan: what changed and what helps, in the user's own words" },
+];
+
 /** Short answers to the doubts people bring to a mental-health app; facts as in the README and docs. */
 const FAQ = [
   { q: "Is my data sent anywhere?", a: "Your own words, notes and places are read only by the model on your device. Only weekly numbers can go to the cloud, and only if you turn that on. The privacy ledger lists every model call." },
@@ -368,6 +378,29 @@ export function Landing({ section }: { section?: string }) {
               </div>
               <p>holiday alarm days with the holiday confirmed, and without, across 20 simulated people.</p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="land-ios" id="iphone" aria-labelledby="ios-title">
+        <div className="land-ios-inner">
+          <div className="land-ios-copy reveal">
+            <p className="eyebrow">Also on iPhone</p>
+            <h2 id="ios-title">The same Hearth, native on iPhone.</h2>
+            <p className="intro">A SwiftUI app on your own Apple Health data. It runs the same engine as this web app, and its tests check that every score matches to the bit. Apple's on-device model reads your words; Gemini through Firebase AI Logic only sees weekly numbers, if you turn that on.</p>
+            <p className="feature-note">Not in the App Store yet. You can build it from the source in Xcode.</p>
+            <a className="flow-link" href="https://github.com/thomasdevving/hearth/tree/main/apps/ios" target="_blank" rel="noopener noreferrer">
+              Build it from GitHub<span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <div className="ios-fan reveal" style={{ ["--d" as string]: "120ms" }}>
+            {IOS_SHOTS.map((s) => (
+              <figure className="ios-phone" key={s.src}>
+                <PhoneFrame>
+                  <img src={s.src} alt={s.alt} loading="lazy" decoding="async" width={600} height={1298} />
+                </PhoneFrame>
+              </figure>
+            ))}
           </div>
         </div>
       </section>

@@ -858,6 +858,34 @@ button.demo-btn::before { content: "Demo: "; color: var(--muted); font-weight: 4
 /* Plan setup: section headings read like the questions around them (same font, size and weight as the bold labels). */
 .plan-q { font-family: var(--font-body); font-size: 1rem; font-weight: 700; line-height: inherit; letter-spacing: 0; color: var(--ink); margin: var(--s5) 0 var(--s1); }
 
+/* Landing: the native iPhone app, three real screens fanned out beside the copy. */
+.land-ios { max-width: var(--land-max); margin: 0 auto; padding: var(--s7) var(--s5); }
+.land-ios-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--s7); align-items: center; }
+.land-ios h2 { font-size: clamp(1.7rem, 3.2vw, 2.4rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 var(--s4); max-width: 14em; }
+.land-ios .intro { color: var(--ink-2); font-size: 1.1rem; max-width: 34em; margin: 0 0 var(--s4); }
+.land-ios .feature-note { margin: 0 0 var(--s3); }
+.land-ios .flow-link { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; color: var(--magenta-deep); font-weight: 600; text-decoration: underline; text-decoration-color: var(--magenta-line); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.land-ios .flow-link:hover { text-decoration-color: var(--magenta); }
+.land-ios .flow-link span { transition: transform 0.2s ease; }
+.land-ios .flow-link:hover span { transform: translateX(3px); }
+.ios-fan { display: flex; justify-content: center; align-items: center; padding: var(--s5) 0; }
+/* The frame is drawn for a 290 px phone; zoom keeps its radii and status bar in proportion. */
+.ios-phone { margin: 0; width: 290px; zoom: 0.72; flex: none; }
+.ios-phone + .ios-phone { margin-left: -64px; }
+.ios-phone:nth-child(1) .phone-tilt { --ry: 14deg; --rx: 5deg; --rz: -3deg; --edge: -6px; }
+.ios-phone:nth-child(2) { position: relative; z-index: 1; transform: translateY(-18px); }
+.ios-phone:nth-child(2) .phone-tilt { --ry: 0deg; --rx: 0deg; --rz: 0deg; --edge: 0px; }
+.ios-phone:nth-child(3) .phone-tilt { --ry: -14deg; --rx: 5deg; --rz: 3deg; }
+@media (max-width: 860px) {
+  .land-ios { padding: var(--s6); }
+  .land-ios-inner { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+  .ios-phone { zoom: 0.5; }
+  .ios-phone + .ios-phone { margin-left: -70px; }
+}
+@media (max-width: 420px) {
+  .ios-phone { zoom: 0.42; }
+}
+
 /* Landing: a short FAQ before the final call to action. */
 .land-faq { max-width: 760px; margin: 0 auto; padding: var(--s7) var(--s5) calc(var(--s7) * 1.5); }
 .land-faq h2 { font-size: clamp(1.7rem, 3.2vw, 2.4rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 var(--s5); }
