@@ -74,6 +74,9 @@ describe("InferenceRouter (web, M5)", () => {
     expect(items.properties.signal.enum).not.toContain("steps, higher");
     expect(items.properties.feature).toBeUndefined();
     expect(items.required).toContain("signal");
+    // The model writes fields in schema order: the quote comes before the signal it picks.
+    expect(Object.keys(items.properties).slice(0, 2)).toEqual(["quote", "signal"]);
+    expect(items.required.slice(0, 2)).toEqual(["quote", "signal"]);
   });
 
   it("with the on-device model off, S3 tasks fall back and nothing is sent", async () => {

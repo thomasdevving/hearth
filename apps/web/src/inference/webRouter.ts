@@ -39,13 +39,15 @@ export function onDeviceSchema(s: unknown): unknown {
  * Task G on the device: one combined choice per rule ("steps, lower") instead of a feature and
  * a direction picked apart, so a small model cannot pick an impossible pair. The answer is
  * turned back into feature and direction before the guardrails (`expandRuleSignals`).
+ * The model writes fields in schema order, so `quote` comes first: it finds the person's words
+ * before it picks a signal, instead of picking a signal and then looking for words to fit it.
  */
 export function signalSchema(s: object): object {
   const g = structuredClone(s) as { properties: { rules: { items: { properties: Record<string, unknown>; required: string[] } } } };
   const items = g.properties.rules.items;
-  const { feature: _f, direction: _d, ...rest } = items.properties;
-  items.properties = { signal: { type: "string", enum: ruleSignals(defaultConfig) }, ...rest };
-  items.required = ["signal", ...items.required.filter((k) => k !== "feature" && k !== "direction")];
+  const { feature: _f, direction: _d, quote, ...rest } = items.properties;
+  items.properties = { quote, signal: { type: "string", enum: ruleSignals(defaultConfig) }, ...rest };
+  items.required = ["quote", "signal", ...items.required.filter((k) => k !== "feature" && k !== "direction" && k !== "quote")];
   return g;
 }
 function cloudSchema(s: object): object {
