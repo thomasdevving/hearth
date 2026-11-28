@@ -56,12 +56,14 @@ export function expandRuleSignals(raw: unknown): unknown {
 // "What helps" text (docs/05 task G): an entry quoted from it is an action, never a sign.
 const HELP_WORD = /\bhelp(s|ed|ing)?\b/i;
 const SIGN_WORD = /\b(stop|stops|stopped|skip|skips|skipped|miss|misses|missed|less|fewer|no longer|don'?t|doesn'?t|do not|not|never|hardly|barely|avoid|avoids|quit)\b/i;
-const HELP_HEADER = /^\s*(what\s+)?helps?(\s+me)?\s*:/i;
+// A line whose text before its first colon names helping: "What helps:", "Helps: my dog",
+// "Things that help me: a hot bath, a call with my sister". What follows is a list of helps.
+const HELP_HEADER = /^[^:\n]*\bhelp(s|ed|ing)?\b[^:\n]*:/i;
 
 /**
  * Character ranges of the source that talk about what helps: clauses with "helps" (split at
  * sentence ends, commas and semicolons, so "I sleep ten hours, which helps" keeps the sign),
- * and lists under a "What helps:" heading.
+ * and lists after a heading that names helping, on the same line or the lines below.
  */
 function helpRanges(text: string): [number, number][] {
   const out: [number, number][] = [];

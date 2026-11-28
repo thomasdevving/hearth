@@ -120,6 +120,16 @@ describe("verifyPlan: one sign, one card, nothing from what helps (2026-11-28)",
     const v = verifyPlan(plan([["place_visits", "lower", "gym", "no gym"], ["rest_midpoint", "later", "", "bed after midnight"], ["steps", "lower", "", "walking my dog"]]), text);
     expect(v.rules.map((r) => r.feature)).toEqual(["place_visits", "rest_midpoint"]);
   });
+  it("drops what is listed after a help heading on the same line", () => {
+    const text = "Things that help me: a hot bath, a call with my sister, a long bike ride.\nWhen it starts I stop going to choir.";
+    const v = verifyPlan(
+      plan([["steps", "lower", "", "a long bike ride"], ["place_visits", "lower", "choir", "I stop going to choir"]], [["Did you call your sister today?", "a call with my sister"]], [["Take a hot bath", "a hot bath"]]),
+      text,
+    );
+    expect(v.rules.map((r) => r.place_label ?? r.feature)).toEqual(["choir"]);
+    expect(v.personal_checkin_items).toEqual([]);
+    expect(v.actions.map((a) => a.text)).toEqual(["Take a hot bath"]);
+  });
   it("writes no question for a sign that already has a rule", () => {
     const text = "I stay inside more and I stop replying to messages.";
     const v = verifyPlan(plan([["home_stay", "higher", "", "I stay inside more"]], [["Did you go outside today?", "I stay inside more"], ["Did you reply to messages today?", "I stop replying to messages"]]), text);
