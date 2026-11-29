@@ -66,6 +66,7 @@ export async function withCapture<T>(task: string, blockAi: boolean, fn: () => P
   } catch (error) {
     return { result: undefined, error, bodies: c.bodies };
   } finally {
-    capture = null;
+    // A call that ends late (after an on-device time-out) must not clear the next call's capture.
+    if (capture === c) capture = null;
   }
 }

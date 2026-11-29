@@ -127,7 +127,7 @@ interface LedgerEntry {
   dataClass: "S1" | "S2" | "S3"
   decision: RouteDecision
   ranOn: "on_device" | "cloud" | "none"
-  outcome: "ok" | "invalid_output" | "error" | "fallback"
+  outcome: "ok" | "invalid_output" | "error" | "fallback" | "timeout"   // timeout: on-device call aborted after onDeviceTimeoutMs
   attempts: number
   latencyMs: number | null
   bytesSent: number                // 0 when on-device

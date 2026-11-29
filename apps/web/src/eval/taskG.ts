@@ -23,7 +23,7 @@ export type GSetId = keyof typeof G_SETS;
 
 export interface GCaseResult {
   id: string;
-  status: "ok" | "fallback" | "invalid_output" | "error";
+  status: "ok" | "fallback" | "invalid_output" | "error" | "timeout";
   ranOn: string;
   predicted: string[]; // accepted rules as keys
   expected: string[];

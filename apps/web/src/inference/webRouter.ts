@@ -1,6 +1,6 @@
 // The InferenceRouter for web (docs/02 §5) on the Firebase JS SDK's hybrid inference.
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type AI } from "firebase/ai";
-import { mayReachCloud, numberCheck, parseJsonLoose, Q_CLASSIFY_CLASS, route, schemas, TASKS, verifyTask, type LedgerEntry, type RouteDecision, type TaskId } from "@hearth/engine";
+import { defaultConfig, expandRuleSignals, mayReachCloud, numberCheck, parseJsonLoose, ruleSignals, Q_CLASSIFY_CLASS, route, schemas, TASKS, verifyTask, type LedgerEntry, type RouteDecision, type TaskId } from "@hearth/engine";
 import { cloudConfigured, deviceApp, firebaseApp, GEMINI_MODEL } from "../firebase";
 import { db, getSettings, newId } from "../store/db";
 import { nowStamp } from "../app/clock";
@@ -35,6 +35,31 @@ export function onDeviceSchema(s: unknown): unknown {
   }
   return out;
 }
+/**
+ * Task G on the device: one combined choice per rule ("steps, lower") instead of a feature and
+ * a direction picked apart, so a small model cannot pick an impossible pair. The answer is
+ * turned back into feature and direction before the guardrails (`expandRuleSignals`).
+ * The model writes fields in schema order, so `quote` comes first: it finds the person's words
+ * before it picks a signal, instead of picking a signal and then looking for words to fit it.
+ * `signal` comes last: with a field still required after it, Nano wanted to close the rule
+ * and wrote whitespace without end (seen 2026-11-28), so the call never returned.
+ */
+export function signalSchema(s: object): object {
+  const g = structuredClone(s) as { properties: { rules: { items: { properties: Record<string, unknown>; required: string[] } } } };
+  const items = g.properties.rules.items;
+  const { feature: _f, direction: _d, quote, place_label, ...rest } = items.properties;
+  items.properties = { quote, place_label, ...rest, signal: { type: "string", enum: ruleSignals(defaultConfig) } };
+  const others = items.required.filter((k) => !["feature", "direction", "quote", "place_label"].includes(k));
+  items.required = ["quote", "place_label", ...others, "signal"];
+  // Questions before rules: the model writes top-level fields in order too. With rules first it gave
+  // every warning sign a rule and the ones no sensor can see a catch-all signal (5.5 of 22
+  // questions); with questions first it wrote 22.5 of 22 (eval/results/task_g_nano.md).
+  const top = g as unknown as { properties: Record<string, unknown>; required: string[] };
+  const { personal_checkin_items, ...restTop } = top.properties;
+  top.properties = { personal_checkin_items, ...restTop };
+  top.required = ["personal_checkin_items", ...top.required.filter((k) => k !== "personal_checkin_items")];
+  return g;
+}
 function cloudSchema(s: object): object {
   const { $id: _id, ...rest } = s as Record<string, unknown>;
   return rest;
@@ -60,9 +85,28 @@ export function thinkingFor(model: string): { thinkingBudget: number } | { think
 
 let queue: Promise<unknown> = Promise.resolve();
 
+const TIMED_OUT = Symbol("timed out");
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | typeof TIMED_OUT> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<typeof TIMED_OUT>((resolve) => {
+    timer = setTimeout(() => resolve(TIMED_OUT), ms);
+  });
+  return Promise.race([p, limit]).finally(() => clearTimeout(timer));
+}
+/** The SDK keeps the on-device session to itself; destroy it so the model stops working on it. */
+function destroyOnDeviceSession(model: unknown): void {
+  try {
+    (model as { chromeAdapter?: { oldSession?: { destroy?: () => void } } }).chromeAdapter?.oldSession?.destroy?.();
+  } catch {
+    // already gone
+  }
+}
+
 export class WebInferenceRouter implements InferenceRouter {
   private ai: AI | null = null;
   private deviceAi: AI | null = null;
+  /** `onDeviceTimeoutMs` defaults to the config value; tests pass a short one. */
+  constructor(private readonly limits: { onDeviceTimeoutMs?: number } = {}) {}
   /**
    * The AI service reads App Check once, when it is created (@firebase/ai `getImmediate`).
    * Calls that may reach the cloud therefore use the main app, created only after App Check
@@ -128,26 +172,47 @@ export class WebInferenceRouter implements InferenceRouter {
         console.warn("cloud start", e);
       }
     }
-    const model = getGenerativeModel(this.aiInstance(mayCloud), {
-      mode: MODE[decision.mode],
-      onDeviceParams: {
-        createOptions: { ...CREATE_OPTIONS, ...(opts.image ? { expectedInputs: [...CREATE_OPTIONS.expectedInputs, { type: "image" as const }] } : {}), initialPrompts: [{ role: "system", content: [{ type: "text", value: prompt.text + liteNote }] }] },
-        promptOptions: { responseConstraint: onDeviceSchema(schema) as object },
-      },
-      inCloudParams: {
-        model: GEMINI_MODEL,
-        systemInstruction: prompt.text,
-        generationConfig: { responseMimeType: "application/json", responseJsonSchema: cloudSchema(schema) as { [k: string]: unknown }, temperature: 0.2, maxOutputTokens: 4096, thinkingConfig: thinkingFor(GEMINI_MODEL) },
-      },
-    });
+    // One model per attempt, so an on-device call can be aborted on its own (signal in both the
+    // session's create options and the prompt options of Chrome's Prompt API).
+    const makeModel = (signal?: AbortSignal) =>
+      getGenerativeModel(this.aiInstance(mayCloud), {
+        mode: MODE[decision.mode],
+        onDeviceParams: {
+          createOptions: { ...CREATE_OPTIONS, ...(opts.image ? { expectedInputs: [...CREATE_OPTIONS.expectedInputs, { type: "image" as const }] } : {}), initialPrompts: [{ role: "system", content: [{ type: "text", value: prompt.text + liteNote }] }], ...(signal ? { signal } : {}) },
+          promptOptions: { responseConstraint: onDeviceSchema(task === "G" ? signalSchema(schema) : schema) as object, ...(signal ? { signal } : {}) },
+        },
+        inCloudParams: {
+          model: GEMINI_MODEL,
+          systemInstruction: prompt.text,
+          generationConfig: { responseMimeType: "application/json", responseJsonSchema: cloudSchema(schema) as { [k: string]: unknown }, temperature: 0.2, maxOutputTokens: 4096, thinkingConfig: thinkingFor(GEMINI_MODEL) },
+        },
+      });
     const message = buildUserMessage(task, finalInput);
     const blockAi = decision.mode === "ONLY_ON_DEVICE";
+    // A small on-device model can get stuck (endless whitespace inside the JSON) and the Prompt API
+    // has no limit of its own; without this, plan setup would wait for ever.
+    const onDevice = decision.mode === "ONLY_ON_DEVICE" || decision.mode === "PREFER_ON_DEVICE";
+    const timeoutMs = this.limits.onDeviceTimeoutMs ?? defaultConfig.onDeviceTimeoutMs;
 
     let lastId = "";
     for (let attempt = 1; attempt <= 2; attempt++) {
       const t0 = performance.now();
       const request = opts.image ? [message, { type: "inlineData" as const, inlineData: { mimeType: opts.image.mimeType, data: opts.image.data } }] : message;
-      const res = await withCapture(String(task), blockAi, () => model.generateContent(request));
+      const abort = onDevice ? new AbortController() : null;
+      const model = makeModel(abort?.signal);
+      const call = withCapture(String(task), blockAi, () => model.generateContent(request));
+      const settled = abort ? await withTimeout(call, timeoutMs) : await call;
+      if (settled === TIMED_OUT) {
+        abort?.abort();
+        destroyOnDeviceSession(model);
+        // Let the aborted call finish before the next queued call starts.
+        await withTimeout(call, 2000);
+        const id = await this.ledger({ ...base, ranOn: "on_device", outcome: "timeout", attempts: attempt, latencyMs: Math.round(performance.now() - t0), bytesSent: 0, payloadSent: null });
+        console.warn(`task ${task}: the on-device model did not answer within ${timeoutMs} ms`);
+        setModelStatus({ last: { task: String(task), ranOn: "none" } });
+        return { ok: false, reason: "timeout", fallbackUsed: true, ledgerId: id };
+      }
+      const res = settled;
       const latencyMs = Math.round(performance.now() - t0);
       const sent = res.bodies.map((b) => b.body).join("\n");
       const ranOn: "on_device" | "cloud" = res.result?.response.inferenceSource === "on_device" ? "on_device" : res.bodies.length > 0 || res.result?.response.inferenceSource === "in_cloud" ? "cloud" : "on_device";
@@ -164,7 +229,7 @@ export class WebInferenceRouter implements InferenceRouter {
       } catch {
         text = "";
       }
-      const raw = parseJsonLoose(text);
+      const raw = task === "G" ? expandRuleSignals(parseJsonLoose(text)) : parseJsonLoose(text);
       opts.onRaw?.(raw, text, attempt);
       const usedVariant = ranOn === "on_device" && def.hasLiteVariant ? "lite" : variant;
       const v = verifyTask(task, raw, { ...opts.verify, sourceText: opts.sourceText ?? opts.verify?.sourceText, facts: opts.verify?.facts ?? finalInput, variant: usedVariant });

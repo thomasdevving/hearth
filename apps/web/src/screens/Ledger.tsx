@@ -32,7 +32,7 @@ const CLASS_TEXT: Record<string, string> = {
 
 function where(e: LedgerEntry): string {
   // A refused or failed request still left the device, so it says both.
-  const failed = e.outcome === "error" ? ", failed" : e.outcome === "invalid_output" ? ", answer not usable" : "";
+  const failed = e.outcome === "error" ? ", failed" : e.outcome === "invalid_output" ? ", answer not usable" : e.outcome === "timeout" ? ", timed out" : "";
   // The SDK can try the cloud first and answer on the device when that fails: the request
   // still left the device, so it is named and its payload shown (R4).
   if (e.ranOn === "on_device" && e.bytesSent > 0) return `on this device after a cloud request (left this device${failed})`;

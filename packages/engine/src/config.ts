@@ -70,6 +70,7 @@ const checks: Record<keyof Config, Check> = {
   onsetLookbackDays: int(7, 120),
   onsetRiskMin: num(0.1, 4),
   onsetSustainDays: int(1, 3),
+  onDeviceTimeoutMs: int(1000, 300000),
   phone: (v) =>
     isRecord(v) &&
     typeof v.enabled === "boolean" &&

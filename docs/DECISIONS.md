@@ -1066,3 +1066,44 @@ but it showed three faults that also hit real users whenever the cloud cannot be
 - **Nano accuracy** (docs/10 rows 7–9b, 11, 12): task H 29/30, task B 20/20 crisis but 7/30
   everyday texts `possible`, task G precision 42 % (target 80 %). Task G is the weak spot;
   wrong cards are caught at confirmation, but the prompt needs work for Nano.
+
+## Task G: structure in code, not only in the prompt (2026-11-28)
+
+Prompt tuning on Gemini Nano got stuck at about 65 % rule precision. The model was picking
+freely from 20 features and 5 directions, and the code passed any direction that was not
+"later/earlier" on a non-sleep feature. Three changes, all general (none uses a test sentence):
+- **Legal directions per feature** (`ruleDirections`): the direction that signals a harder
+  time, from the feature catalogue. Sleep length and timing go both ways; regularity only gets
+  less regular (any direction on a regularity feature is read that way). "Steps higher" or
+  "time at home lower" is dropped.
+- **One combined choice on the device** (`ruleSignals`, web `signalSchema`): Nano's response
+  constraint offers 14 legal pairs such as "steps, lower" instead of a feature and a direction
+  picked apart; `expandRuleSignals` turns the answer back before the guardrails. Features that
+  people do not describe in their own words (location entropy, fragmentation, …) stay research
+  signals for everyone and are not offered as personal rules. The cloud and iOS keep the full
+  schema and get the same direction check.
+- **What helps is never a sign, one sign is one card**: a rule quoted from a clause about what
+  helps ("Going to the gym really helps me") or from an action's quote is dropped unless the
+  quote itself says the person stops or skips it; a check-in question is dropped when its
+  quote overlaps a rule's. In both eval sets no expected rule sits in a clause about helping.
+
+Follow-up after the first Gemini Nano tuning rounds on this code (eval/results/task_g_nano.md):
+- **Quote before signal on the device**: Nano writes fields in schema order. With `signal` first
+  it picked a signal and then looked for words to fit, so nearly every sign became a rule and few
+  questions were left (v8: 72 % precision before this branch, 61.5 % after). The on-device rule
+  schema now asks for `quote`, then `place_label`, then `signal`. The signal has to be last:
+  with `place_label` still required after it, Nano wanted to close the rule and wrote
+  whitespace without end, so the call never returned.
+- **A place name means place_visits**: only place_visits takes a place_label. Nano often wrote one
+  (gym, yoga, work) with the look-alike signal "places_visited, lower", and the label was thrown
+  away. A places_visited rule with a place_label is now read as place_visits for that place. The
+  two signal names stay as they are, so the feature table in prompt G v9 still matches; renaming
+  them is left for later if the confusion remains after re-measuring.
+- **Help lists on one line**: a line whose text before its first colon names helping ("Things
+  that help me: a hot bath, a call with my sister") starts a help list, like "What helps:" did.
+- **Questions before rules on the device (2026-11-29)**: in the on-device G schema
+  `personal_checkin_items` now comes before `rules`. With rules first Nano gave every warning sign a
+  rule and the unmeasurable ones a catch-all signal (`routine_regularity`), leaving 5.5 of 22 expected
+  questions; with questions first it wrote 22.5 of 22, precision 68.5 % (was 66.5 %), recall 66 %
+  (was 73.5 %), two tuning runs each with prompt v16. Chosen for the questions despite the recall drop;
+  to be checked on the fresh holdout set.

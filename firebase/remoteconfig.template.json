@@ -360,6 +360,12 @@
       },
       "valueType": "NUMBER"
     },
+    "onDeviceTimeoutMs": {
+      "defaultValue": {
+        "value": "30000"
+      },
+      "valueType": "NUMBER"
+    },
     "phone": {
       "defaultValue": {
         "value": "{\"enabled\":false,\"thresholds\":[0,30,60,120,180,240,360]}"
