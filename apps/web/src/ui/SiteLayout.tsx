@@ -13,6 +13,7 @@ function sectionLink(id: string, onHome: boolean) {
 export function SiteNav({ active = "home" }: { active?: "home" | "science" }) {
   const onHome = active === "home";
   const links = [
+    { label: "iPhone", href: "#/?section=iphone", onClick: sectionLink("iphone", onHome) },
     { label: "How it works", href: "#/?section=how", onClick: sectionLink("how", onHome) },
     { label: "Privacy", href: "#/?section=privacy", onClick: sectionLink("privacy", onHome) },
     { label: "Science", href: "#/science", current: active === "science" },

@@ -1,26 +1,23 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { SiteNav, SiteFooter } from "../ui/SiteLayout";
-import { HeroDrift } from "./HeroDrift";
 import { PhoneFrame, Workflow, type WorkflowStep } from "./Workflow";
 import flowerWebp from "../assets/hero-flower.webp";
 import flowerPng from "../assets/hero-flower.png";
 import flowerPlan from "../assets/flower-plan-long.webp";
 import flowerPrivacy from "../assets/flower-privacy.png";
 import flowerGarden from "../assets/flower-garden.webp";
-import shotPlan from "../assets/shots/plan.webp";
-import shotHome from "../assets/shots/home.webp";
-import shotCheckin from "../assets/shots/checkin.webp";
-import shotHoliday from "../assets/shots/holiday.webp";
-import shotMyPlan from "../assets/shots/myplan.webp";
-import shotLedger from "../assets/shots/ledger.webp";
-import shotSafety from "../assets/shots/safety.webp";
-import shotWhy from "../assets/shots/why.webp";
-import shotHelped from "../assets/shots/helped.webp";
-import shotPeople from "../assets/shots/people.webp";
 import shotGp from "../assets/shots/gp.webp";
+// Real screens of the native iPhone app, from the iOS Simulator with its demo data.
+import iosSetup from "../assets/shots/ios-setup.webp";
 import iosToday from "../assets/shots/ios-today.webp";
+import iosCheckin from "../assets/shots/ios-checkin.webp";
 import iosWhy from "../assets/shots/ios-why.webp";
+import iosHoliday from "../assets/shots/ios-holiday.webp";
 import iosPlan from "../assets/shots/ios-plan.webp";
+import iosHelped from "../assets/shots/ios-helped.webp";
+import iosPeople from "../assets/shots/ios-people.webp";
+import iosSettings from "../assets/shots/ios-settings.webp";
+import iosSafety from "../assets/shots/ios-safety.webp";
 
 /** In-page links scroll instead of changing the hash, which is the app's router. */
 const scrollTo = (id: string) => (e: MouseEvent) => {
@@ -91,9 +88,9 @@ const howSteps: WorkflowStep[] = [
   {
     n: "01",
     title: "Turn the signs you know into your own plan",
-    shot: shotPlan,
-    alt: "Plan setup: the user's words turned into cards, each with its quote and a tick to keep it",
-    label: "Plan setup: cards made from your words",
+    shot: iosSetup,
+    alt: "Plan setup on iPhone: the signs the user notices, written in their own words, and signs many people notice early",
+    label: "Plan setup, in your own words",
     body: (
       <>
         <p>Write what you, or people close to you, notice first: “I go to bed later, I skip the gym, calling my sister helps.” The model on your device turns it into cards. You can also tick research-based signs, or skip this step.</p>
@@ -104,8 +101,8 @@ const howSteps: WorkflowStep[] = [
   {
     n: "02",
     title: "Hearth learns what your usual days look like",
-    shot: shotHome,
-    alt: "Today screen with the state, a check-in card, the user's people and their own signals",
+    shot: iosToday,
+    alt: "Today on iPhone: Changed, a person to call, and the user's own signal",
     label: "Today",
     body: (
       <>
@@ -117,8 +114,8 @@ const howSteps: WorkflowStep[] = [
   {
     n: "03",
     title: "When your days change, Hearth checks in gently",
-    shot: shotCheckin,
-    alt: "Check-in with a short opening line, three 1 to 7 scales and the user's own questions",
+    shot: iosCheckin,
+    alt: "Check-in on iPhone: a short opening line and three 1 to 7 scales",
     label: "A check-in takes about 20 seconds",
     body: (
       <>
@@ -130,8 +127,8 @@ const howSteps: WorkflowStep[] = [
   {
     n: "04",
     title: "“Why?” shows you exactly what changed",
-    shot: shotWhy,
-    alt: "Why screen: one signal drawn against the shaded band of the user's usual range, with the day Hearth noticed",
+    shot: iosWhy,
+    alt: "Why? on iPhone: the middle of the night drawn against the shaded band of the user's usual range, with the day Hearth noticed",
     label: "Your signal against your usual range",
     body: (
       <>
@@ -143,9 +140,9 @@ const howSteps: WorkflowStep[] = [
   {
     n: "05",
     title: "A holiday doesn't count as a change",
-    shot: shotHoliday,
-    alt: "Question: Are you on holiday until Sunday 23 August, with the dates and Yes or No",
-    label: "One tap sets the holiday aside",
+    shot: iosHoliday,
+    alt: "Today on iPhone: Steady, with the note that the user is on holiday and the affected signals are set aside",
+    label: "A confirmed holiday is set aside",
     body: (
       <>
         <p>Write “I'm in Spain this week, back on Sunday” and Hearth asks once: on holiday until Sunday? Say yes, and your location signals for those days are set aside, so a different city doesn't count as a change.</p>
@@ -159,8 +156,8 @@ const supportSteps: WorkflowStep[] = [
   {
     n: "06",
     title: "Your plan opens first, then a short questionnaire",
-    shot: shotMyPlan,
-    alt: "Your plan: what changed, one action for today with a smaller version, and the user's people",
+    shot: iosPlan,
+    alt: "Your plan on iPhone: what changed, and what helps in the user's own words, with a smaller step chosen for today",
     label: "Your plan",
     body: (
       <>
@@ -171,8 +168,8 @@ const supportSteps: WorkflowStep[] = [
   {
     n: "07",
     title: "Hearth reminds you what helped last time",
-    shot: shotHelped,
-    alt: "After a check-in: the user's saved note about what helped last time, and a drafted text to a friend",
+    shot: iosHelped,
+    alt: "Your plan on iPhone: the user's saved note about what helped last time, with Draft that text",
     label: "What helped you last time",
     body: (
       <>
@@ -184,8 +181,8 @@ const supportSteps: WorkflowStep[] = [
   {
     n: "08",
     title: "Add the people you would want to call",
-    shot: shotPeople,
-    alt: "My people: one to three trusted people, each with a phone number and a message of the user's own",
+    shot: iosPeople,
+    alt: "Call a friend on iPhone: a trusted person with Call and Message, and the user's own message",
     label: "My people",
     body: (
       <>
@@ -211,22 +208,22 @@ const supportSteps: WorkflowStep[] = [
 const privacySteps: WorkflowStep[] = [
   {
     n: "10",
-    title: "See everything that left your device",
-    shot: shotLedger,
-    alt: "Privacy ledger with a 'Don't take our word for it' test and every model call, where it ran and what was sent",
-    label: "Privacy ledger",
+    title: "You decide where the models run",
+    shot: iosSettings,
+    alt: "Settings on iPhone: the cloud model off by default, and Apple's on-device model available and on",
+    label: "Where models run",
     body: (
       <>
-        <p>The privacy ledger records every model call: the task, where it ran and, for the cloud, the exact text sent.</p>
-        <p className="feature-note">Don't take our word for it: your browser only lets Hearth reach the listed Firebase services. “Test it” tries another website, and you watch it fail.</p>
+        <p>Apple's on-device model is on; the cloud model stays off until you turn it on. The privacy ledger records every model call: the task, where it ran and, for the cloud, exactly what was sent.</p>
+        <p className="feature-note">In the browser version, “Test it” tries to reach another website and you watch it fail: the page can only reach the listed Firebase services.</p>
       </>
     ),
   },
   {
     n: "11",
     title: "Help is always one tap away, even offline",
-    shot: shotSafety,
-    alt: "Support screen with the 988 Suicide and Crisis Lifeline call and text buttons, 911 for immediate danger, and the user's people",
+    shot: iosSafety,
+    alt: "Support screen on iPhone: Call 988 for the Suicide and Crisis Lifeline, 911 for immediate danger, the user's people and safety plan",
     label: "Support screen",
     body: (
       <>
@@ -241,11 +238,12 @@ const privacySteps: WorkflowStep[] = [
   },
 ];
 
-/** Real screens of the native app, from the iOS Simulator with its demo data. */
-const IOS_SHOTS = [
-  { src: iosToday, alt: "Hearth on iPhone, Today: Changed, a person to call, and the user's own signal" },
-  { src: iosWhy, alt: "Hearth on iPhone, Why?: the middle of the night drawn against the user's usual range" },
-  { src: iosPlan, alt: "Hearth on iPhone, Your plan: what changed and what helps, in the user's own words" },
+/** What the native app adds; facts as in apps/ios and its README. */
+const IOS_FACTS = [
+  { title: "Your Apple Health data", body: "Sleep, steps, walking pace and heart rate from your iPhone and Apple Watch, read on the phone." },
+  { title: "Apple's on-device model", body: "Apple Intelligence reads your plan, notes and check-ins. Your own words never leave your iPhone." },
+  { title: "Gemini only if you allow it", body: "Through Firebase AI Logic, Gemini sees weekly numbers, and only after you turn the cloud on." },
+  { title: "One tested engine", body: "The same engine as the browser demo, with tests that check every score matches to the bit." },
 ];
 
 /** Short answers to the doubts people bring to a mental-health app; facts as in the README and docs. */
@@ -253,9 +251,9 @@ const FAQ = [
   { q: "Is my data sent anywhere?", a: "Your own words, notes and places are read only by the model on your device. Only weekly numbers can go to the cloud, and only if you turn that on. The privacy ledger lists every model call." },
   { q: "Is Hearth a medical device?", a: "No. It is a wellbeing and self-insight tool. It shows a change from your usual pattern and the plan you wrote, and never gives a diagnosis or treatment advice." },
   { q: "What if I'm in crisis?", a: "Hearth is not a crisis service. “I need help now” is always one tap away and works offline. In the US, call or text 988. If you are in immediate danger, call 911." },
-  { q: "Do I need a smartwatch?", a: "No. Steps and daily rhythm from your phone are enough to start. A watch adds sleep and heart rate, and with your permission, location adds the places you go." },
+  { q: "Do I need an Apple Watch?", a: "No. Steps and daily rhythm from your iPhone are enough to start. A watch adds sleep and heart rate, and with your permission, location adds the places you go." },
   { q: "How long before it notices anything?", a: "It first learns your usual days, which takes about two weeks. After that it compares each day with your own usual range." },
-  { q: "Can I try it without my own data?", a: "Yes. The demo follows Sam, a made-up person, through 150 days in a few minutes. The sensor data is simulated; everything else is the real app." },
+  { q: "Is it in the App Store?", a: "Not yet. You can build the iPhone app from the source in Xcode. Without an iPhone, try the same app in your browser: the demo follows Sam, a made-up person, through 150 days in a few minutes." },
 ];
 
 /** Tells CSS how tall the plan intro is, so the first walkthrough can continue its flower exactly. */
@@ -276,7 +274,7 @@ export function Landing({ section }: { section?: string }) {
   useReveal(root);
   usePlanIntroHeight(root);
   useEffect(() => {
-    if (section !== "how" && section !== "privacy") return;
+    if (section !== "how" && section !== "privacy" && section !== "iphone") return;
     let cancelled = false;
     void document.fonts.ready.then(() => {
       if (!cancelled) document.getElementById(section)?.scrollIntoView({ block: "start" });
@@ -290,27 +288,54 @@ export function Landing({ section }: { section?: string }) {
       <SiteNav />
       <header className="hero">
         <div>
-          <p className="eyebrow">Your own early-warning plan</p>
+          <p className="eyebrow">An iPhone app for depression relapse prevention</p>
           <h1>
             When your days drift, <em>Hearth notices</em>.
           </h1>
           <p className="lead">
-            Hearth learns your usual days. When they change, it checks in and shows the plan you wrote, in your own words. What you write stays on your device.
+            Hearth learns your usual days from Apple Health, using signals research links to depression. When they change, it checks in and opens the plan you wrote, in your own words. What you write stays on your iPhone.
           </p>
           <div className="ctas">
-            <a className="land-cta" href="#/home">
-              Try the demo
+            <a className="land-cta" href="#/" onClick={scrollTo("iphone")}>
+              Get it for iPhone
             </a>
-            <a className="land-cta ghost" href="#/" onClick={scrollTo("how")}>
-              How it works
+            <a className="land-cta ghost" href="#/home">
+              Try it in your browser
             </a>
           </div>
         </div>
-        <div className="hero-side">
-          <HeroDrift />
-        </div>
+        <figure className="hero-phone">
+          <PhoneFrame>
+            <img src={iosToday} alt="Hearth on iPhone, Today: Changed, a person to call, and the user's own signal" decoding="async" width={600} height={1298} />
+          </PhoneFrame>
+        </figure>
       </header>
       </div>
+
+      <section className="land-ios" id="iphone" aria-labelledby="ios-title">
+        <div className="land-ios-head reveal">
+          <p className="eyebrow">Native on iPhone</p>
+          <h2 id="ios-title">Built for iPhone, private by design.</h2>
+          <p className="intro">A SwiftUI app that runs on your own Apple Health data. It notices the same research-based signals, and keeps your words on the phone.</p>
+        </div>
+        <ul className="ios-facts">
+          {IOS_FACTS.map((f, i) => (
+            <li className="ios-fact reveal" key={f.title} style={{ ["--d" as string]: `${i * 90}ms` }}>
+              <h3>{f.title}</h3>
+              <p>{f.body}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="ios-get reveal">
+          <p>Not in the App Store yet.</p>
+          <a className="flow-link" href="https://github.com/thomasdevving/hearth/tree/main/apps/ios" target="_blank" rel="noopener noreferrer">
+            Build it in Xcode from GitHub<span aria-hidden="true">→</span>
+          </a>
+          <a className="flow-link" href="#/home">
+            Or try it in your browser<span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
 
       <section id="how" aria-labelledby="how-title">
         <div className="flow-head flow-text-right plan-intro" style={{ ["--bg" as string]: `url(${flowerPlan})` }}>
@@ -342,7 +367,7 @@ export function Landing({ section }: { section?: string }) {
               <ul className="routes">
                 <li className="route reveal" style={{ ["--d" as string]: "0ms" }}>
                   <h3>Your words stay on this device</h3>
-                  <p>Gemini Nano in Chrome reads your plan, notes and check-ins. Without it, simple rules take over. Never the cloud.</p>
+                  <p>Apple's on-device model reads your plan, notes and check-ins on iPhone; in the browser, Gemini Nano does. Without a model, simple rules take over. Never the cloud.</p>
                 </li>
                 <li className="route reveal" style={{ ["--d" as string]: "120ms" }}>
                   <h3>Everything else: device first</h3>
@@ -382,29 +407,6 @@ export function Landing({ section }: { section?: string }) {
         </div>
       </section>
 
-      <section className="land-ios" id="iphone" aria-labelledby="ios-title">
-        <div className="land-ios-inner">
-          <div className="land-ios-copy reveal">
-            <p className="eyebrow">Also on iPhone</p>
-            <h2 id="ios-title">The same Hearth, native on iPhone.</h2>
-            <p className="intro">A SwiftUI app on your own Apple Health data. It runs the same engine as this web app, and its tests check that every score matches to the bit. Apple's on-device model reads your words; Gemini through Firebase AI Logic only sees weekly numbers, if you turn that on.</p>
-            <p className="feature-note">Not in the App Store yet. You can build it from the source in Xcode.</p>
-            <a className="flow-link" href="https://github.com/thomasdevving/hearth/tree/main/apps/ios" target="_blank" rel="noopener noreferrer">
-              Build it from GitHub<span aria-hidden="true">→</span>
-            </a>
-          </div>
-          <div className="ios-fan reveal" style={{ ["--d" as string]: "120ms" }}>
-            {IOS_SHOTS.map((s) => (
-              <figure className="ios-phone" key={s.src}>
-                <PhoneFrame>
-                  <img src={s.src} alt={s.alt} loading="lazy" decoding="async" width={600} height={1298} />
-                </PhoneFrame>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="land-faq" id="faq" aria-labelledby="faq-title">
         <p className="eyebrow">Questions</p>
         <h2 id="faq-title">Before you start</h2>
@@ -420,8 +422,8 @@ export function Landing({ section }: { section?: string }) {
 
       <section className="land-final" aria-labelledby="final-title" style={{ ["--bg" as string]: `url(${flowerGarden})` }}>
         <div className="land-final-inner reveal">
-          <h2 id="final-title">Follow Sam through 150 days in a few minutes.</h2>
-          <p className="intro">The demo runs the real app on a made-up person. The sensor data is simulated; the models, check-ins, questionnaires and the privacy ledger are live.</p>
+          <h2 id="final-title">No iPhone at hand? Try it in your browser.</h2>
+          <p className="intro">The browser demo runs the same engine on a made-up person, Sam, through 150 days in a few minutes. The sensor data is simulated; the models, check-ins, questionnaires and the privacy ledger are live.</p>
           <div className="ctas">
             <a className="land-cta" href="#/home">
               Start the demo
