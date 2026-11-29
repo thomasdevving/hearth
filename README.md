@@ -137,8 +137,10 @@ ones that missed their target:
 - **Gemini Nano, measured once in Chrome (28 Nov):** reading context from a note 29 of 30
   right; crisis sentences 20 of 20 flagged, but 7 of 30 everyday low-mood texts also got a
   "possible" flag (a support card, no takeover). Turning a written plan into cards is the weak
-  spot: rule precision 42 %, below the 80 % target, because Nano proposes too many signals.
-  Every card waits for the user's confirmation; the prompt still needs work for Nano. The scorer runs
+  spot: over 16 prompt rounds, rule precision on the tuning set went from 45 % to 68.5 % (recall
+  66 %), still below the 80 % target, because Nano proposes too many signals. The final version
+  has not yet been measured on the holdout set (`eval/results/task_g_nano.md`). Every card waits
+  for the user's confirmation, so a wrong card costs one tap. The scorer runs
   in a local development build only (`npm --prefix apps/web run dev`, then `#/eval_g`).
 
 ## Platforms
@@ -179,7 +181,6 @@ Firebase JS SDK) and AI coding assistants.
 | `firebase/` | Firestore rules and their tests, Remote Config template |
 | `eval/` | Evaluation sets, scripts and results |
 | `docs/` | The specification (`01_PRODUCT` … `10_EVALUATION`), decisions and platform notes |
-| `video/` | The demo video and the scripts that render it |
 
 ## License
 
