@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { SiteNav, SiteFooter } from "../ui/SiteLayout";
-import { PhoneFrame, Workflow, type WorkflowStep } from "./Workflow";
+import { HeroDrift } from "./HeroDrift";
+import { Workflow, type WorkflowStep } from "./Workflow";
 import flowerWebp from "../assets/hero-flower.webp";
 import flowerPng from "../assets/hero-flower.png";
 import flowerPlan from "../assets/flower-plan-long.webp";
@@ -304,11 +305,9 @@ export function Landing({ section }: { section?: string }) {
             </a>
           </div>
         </div>
-        <figure className="hero-phone">
-          <PhoneFrame>
-            <img src={iosToday} alt="Hearth on iPhone, Today: Changed, a person to call, and the user's own signal" decoding="async" width={600} height={1298} />
-          </PhoneFrame>
-        </figure>
+        <div className="hero-side">
+          <HeroDrift />
+        </div>
       </header>
       </div>
 

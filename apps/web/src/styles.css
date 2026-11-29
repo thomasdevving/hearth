@@ -883,11 +883,6 @@ button.demo-btn::before { content: "Demo: "; color: var(--muted); font-weight: 4
 @media (max-width: 860px) { .land-ios { padding: var(--s6) var(--s5); } }
 @media (max-width: 480px) { .ios-facts { grid-template-columns: minmax(0, 1fr); gap: var(--s4); } }
 
-/* Landing hero: one upright iPhone with the real Today screen. The frame is drawn for a 290 px phone. */
-.hero-phone { margin: 0; justify-self: center; align-self: center; width: 290px; zoom: 0.92; }
-.hero-phone .phone-tilt { --ry: -12deg; --rx: 5deg; --rz: 1.5deg; --edge: 6px; }
-@media (max-width: 860px) { .hero-phone { zoom: 0.68; } }
-
 /* Landing: a short FAQ before the final call to action. */
 .land-faq { max-width: 760px; margin: 0 auto; padding: var(--s7) var(--s5) calc(var(--s7) * 1.5); }
 .land-faq h2 { font-size: clamp(1.7rem, 3.2vw, 2.4rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 var(--s5); }
