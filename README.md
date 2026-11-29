@@ -6,6 +6,8 @@ built for #BuildHybridAI 2026 with Firebase AI Logic hybrid inference.
 
 **Try it:** https://hearth-9de01.web.app · Chrome on a computer, no install, no account.
 
+**Demo video (3 min):** https://youtu.be/6qQj_zuUyHg
+
 ![Hearth: Today, Why? and your plan on iPhone](docs/images/hearth.jpg)
 
 Hearth learns your usual days from Apple Health, using signals research links to depression:
