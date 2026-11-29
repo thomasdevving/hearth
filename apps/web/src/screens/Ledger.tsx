@@ -5,6 +5,7 @@ import type { LedgerEntry } from "@hearth/engine";
 import { db } from "../store/db";
 import { useData } from "../ui/hooks";
 import { Screen } from "../ui/kit";
+import { sentSummary } from "../app/shareSummary";
 
 const TASK_NAME: Record<string, string> = {
   G: "Plan → cards",
@@ -47,6 +48,7 @@ const SHOWN = 6;
 export function Ledger() {
   const [leftOnly, setLeftOnly] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [exact, setExact] = useState<string | null>(null);
   const [showNet, setShowNet] = useState(false);
   const [all, setAll] = useState(false);
   const d = useData(async () => ({ ledger: (await db.ledger.orderBy("at").reverse().toArray()), net: await db.network_log.orderBy("id").reverse().limit(200).toArray() }));
@@ -90,7 +92,15 @@ export function Ledger() {
                 </button>
               )}
             </div>
-            {open === e.id && <pre>{e.payloadSent ?? "(nothing)"}</pre>}
+            {open === e.id && (
+              <div className="sent">
+                <p className="sent-summary">{sentSummary(e.payloadSent, e.bytesSent)}</p>
+                <button className="link" onClick={() => setExact(exact === e.id ? null : e.id)} aria-expanded={exact === e.id}>
+                  {exact === e.id ? "Hide the exact request" : "Show the exact request"}
+                </button>
+                {exact === e.id && <pre>{e.payloadSent ?? "(nothing)"}</pre>}
+              </div>
+            )}
           </li>
         ))}
       </ul>

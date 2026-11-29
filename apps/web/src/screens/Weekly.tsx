@@ -11,15 +11,28 @@ import { navigate } from "../app/events";
 import { promptFor } from "../inference/prompts";
 import { cloudConfigured } from "../firebase";
 import { WeekNote } from "./WeekNote";
+import { weekLines } from "../app/shareSummary";
 
 type Reflection = { reflection: string; open_question: string; ranOn: "on_device" | "cloud" | "template"; variant: "full" | "lite" | null };
 
 function Preview({ weeks }: { weeks: WeekAggregate[] }) {
   const [busy, setBusy] = useState(false);
+  const [exact, setExact] = useState(false);
+  const week = weeks[weeks.length - 1];
   return (
     <Screen title="What would be shared" back="home">
-      <p>Exactly what would go to your private cloud space each week: no notes, places, names or exact dates.</p>
-      <pre className="json">{JSON.stringify(weeks[weeks.length - 1], null, 2)}</pre>
+      <p>What would go to your private cloud space each week, for example your latest week:</p>
+      {week && (
+        <ul className="share-summary">
+          {weekLines(week).map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      )}
+      <button className="link" onClick={() => setExact(!exact)} aria-expanded={exact}>
+        {exact ? "Hide the exact data" : "Show the exact data"}
+      </button>
+      {exact && <pre className="json">{JSON.stringify(week, null, 2)}</pre>}
       <p className="muted">{weeks.length} week(s) are waiting. Later weeks are sent automatically while the cloud model is allowed; you can turn it off in Settings at any time.</p>
       <div className="row">
         <button
