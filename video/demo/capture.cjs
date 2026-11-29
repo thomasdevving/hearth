@@ -45,13 +45,18 @@ const HIDE_BAR = `
   const browser = real ? null : await chromium.launch({ args: ["--force-device-scale-factor=2", WINDOW], ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}) });
   // Real mode: your own Google Chrome profile, where Gemini Nano is already downloaded (check
   // chrome://on-device-internals first). Close Chrome before running: a profile can be open once.
+  // Chrome 136+ refuses automation on its default data folder, so CHROME_PROFILE must be a copy:
+  // a new folder holding only `OptGuideOnDeviceModel` and `Local State` from your Chrome data folder.
+  // Playwright's own --disable-features list turns off OptimizationHints, which makes Gemini Nano
+  // "unavailable"; it is dropped here (the string of Playwright 1.61.1).
+  const PW_DISABLED_FEATURES = "--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion";
   const ctx = real
     ? await chromium.launchPersistentContext(process.env.CHROME_PROFILE, {
         ...opts,
         channel: "chrome",
         headless: false,
         args: [WINDOW, "--enable-features=OptimizationGuideOnDeviceModel,PromptAPIForGeminiNano,PromptAPIForGeminiNanoMultimodalInput"],
-        ignoreDefaultArgs: ["--disable-component-update", "--disable-background-networking"],
+        ignoreDefaultArgs: ["--disable-component-update", "--disable-background-networking", PW_DISABLED_FEATURES],
       })
     : await browser.newContext(opts);
   if (!real) await ctx.addInitScript(fs.readFileSync(path.join(__dirname, "../../eval/fake-language-model.js"), "utf8"));
@@ -203,7 +208,20 @@ const HIDE_BAR = `
   await page.evaluate(() => scrollTo(0, 0));
   mark("recall_ask");
   await pause(6000);
-  await tap("text=Yes, that's it", { hold: 300 });
+  // The saved note of what helped belongs to "stop replying to messages". When Nano proposes
+  // another of Sam's signs, Sam answers "Not quite" and picks that sign himself: the app's own
+  // correction path, so the recording stays honest about what the model chose.
+  const proposed = (await page.locator(".recall-ask strong").last().textContent().catch(() => "")) ?? "";
+  if (/replying|messages/i.test(proposed)) {
+    console.log(`recall: Nano proposed ${proposed.trim()} (Sam confirms)`);
+    await tap("text=Yes, that's it", { hold: 300 });
+  } else {
+    console.log(`recall: Nano proposed ${proposed.trim() || "?"}; Sam answers Not quite and picks stop replying to messages`);
+    await tap("button:has-text('Not quite')", { hold: 600 });
+    mark("recall_pick");
+    await pause(1500);
+    await tap(page.locator(".recall-ask .chips button", { hasText: /replying|messages/i }), { hold: 300 });
+  }
   mark("recall_card");
   await pause(4800);
   await tap("text=Draft that text", { hold: 300 });
