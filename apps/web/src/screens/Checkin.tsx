@@ -55,9 +55,12 @@ export function Checkin({ params }: { params: Record<string, string> }) {
       if (ev && ev.type === "checkin_answer") setScript({ answers: ev.answers, personal: ev.personal, freeText: ev.freeText && !meta?.notesHandled.includes(ev.date) ? ev.freeText : null, expectedContext: ev.expectedContext });
       // Task A only for a triggered check-in; a random one uses the fixed sentence without a model.
       if (r.kind === "triggered" && r.reasons.length > 0) {
+        // The fixed sentence right away; the model's own line replaces it when it arrives
+        // (on the device that takes seconds, and the screen never shows an empty "…").
+        setIntro({ text: INTRO_TRIGGERED, ranOn: "template" });
         const input = { contributors: r.reasons.slice(0, 2).map((c) => c.phrase), partOfDay: partOfDay() };
         const res = await router().run<{ intro: string }>("A", input);
-        setIntro(res.ok ? { text: res.value.intro, ranOn: res.ranOn } : { text: INTRO_TRIGGERED, ranOn: "template" });
+        if (res.ok) setIntro({ text: res.value.intro, ranOn: res.ranOn });
       } else setIntro({ text: r.kind === "fixed" ? INTRO_FIXED : r.kind === "triggered" ? INTRO_TRIGGERED : INTRO_RANDOM, ranOn: "template" });
     })();
   }, [params.id]);
