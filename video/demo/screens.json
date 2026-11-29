@@ -19,7 +19,7 @@
     },
     "checkin": {
       "mark": "checkin",
-      "offset": 0
+      "offset": 0.6
     },
     "helped": {
       "mark": "recall_card",
@@ -41,10 +41,10 @@
       "mark": "cards_scroll",
       "offset": 0,
       "pan": {
-        "from": 0.0,
-        "to": 0.25,
-        "dy": 175,
-        "dur": 0.9
+        "from": 0,
+        "to": 0.48,
+        "dy": 320,
+        "dur": 1.1
       }
     },
     "note": {
@@ -76,14 +76,24 @@
     "cloud": {
       "ranges": [
         [
-          "cloud_consent",
-          0.3,
-          2.6
+          "cloud_preview",
+          0.1,
+          2.3
         ],
         [
-          "cloud_preview",
-          0.05,
-          2.1
+          "cloud_reflection",
+          0.3,
+          2.4
+        ],
+        [
+          "share_link",
+          0.2,
+          2
+        ],
+        [
+          "ledger_cloud",
+          2.3,
+          2.3
         ]
       ]
     }
@@ -91,19 +101,19 @@
   "ios": {
     "plan": {
       "file": "a_plan.mp4",
-      "from": 0.0,
-      "to": 5.0,
+      "from": 0,
+      "to": 5,
       "lead": 3.2
     },
     "holiday": {
       "file": "f_holiday.mp4",
-      "from": 0.0,
-      "to": 3.0,
+      "from": 0,
+      "to": 3,
       "lead": 1.6
     },
     "changed": {
       "file": "g_changed.mp4",
-      "from": 0.0,
+      "from": 0,
       "to": 1.85
     },
     "why": {
@@ -115,16 +125,16 @@
       "file": "i_checkin.mp4",
       "ranges": [
         [
-          5.0,
+          5,
           9.6
         ],
         [
           15.6,
-          17.0
+          17
         ],
         [
           53.2,
-          56.0
+          56
         ]
       ]
     },

@@ -72,18 +72,19 @@ under 16 seconds.)
 |---|---|---|
 | 0:30 | Sam types the plan | "This is Sam. Hearth already watches research-based signals for everyone. Sam adds the early signs Sam knows, in their own words." |
 | 0:40 | Cards appear | "Gemini Nano, running inside Chrome, turns that into a plan." |
-| 0:44 | **Caught and checked** | "The model invented a sign Sam never mentioned. Hearth checks every quote and drops it." |
+| 0:44 | **Caught and checked** | "Hearth checks every quote against Sam's own words, and in this case, two suggestions didn't make it." |
 | 0:49 | Sam reviews and saves | "Sam stays in control: untick anything that's wrong." |
 | 0:54 | Day 61, note | "Day 61. Sam writes: 'I'm in Spain this week.'" |
 | 0:58 | One quick check | "Hearth asks once; only after a yes is the holiday set aside." |
 | 1:03 | Day 109, Changed | "Day 109. Later sleep, a higher resting heart rate. The engine computes that, not the model." |
 | 1:11 | **Why?** | "Why? shows each signal against Sam's own usual days: one bad day doesn't count, the trend does." |
-| 1:16 | Check-in | "A twenty-second check-in: three taps for how Sam feels, and one line in Sam's own words: 'I've started avoiding people again.'" |
+| 1:16 | Check-in | "A twenty-second check-in: three taps for how Sam feels, Sam's own questions, and one line in Sam's own words: 'I've started avoiding people again.'" |
 | 1:30 | **Recalled by meaning** | "Gemini Nano, on the device, recognises one of Sam's own signs." (On screen: Nano proposed a different sign of Sam's; Sam answers Not quite and picks 'stop replying to messages'.) |
 | 1:37 | What helped last time | "And Hearth brings back what helped last time, in Sam's own words." |
 | 1:43 | Draft that text | "Nano drafts the text. Sam decides whether to send it; Hearth never does." |
 | 1:48 | Call a friend | "On a hard day, one tap calls Sam's sister or texts Maya." |
 | 1:54 | Privacy ledger | "Every call ran on the device." |
+| 1:57 | The cloud, only with consent | *(voice-over still to record)* "Only with Sam's consent, cloud Gemini sees the weekly numbers, never Sam's words: a weekly reflection, and a seven-day link for Sam's clinician." On screen, from the manual cloud take: what would be shared, the reflection with the "cloud" badge, the 7-day link, and "What was sent" in the ledger. |
 
 ### 1:58–2:08 · For the GP: the plan on one page
 The A4 page from the app, with its parts marked one by one: the header (kept and shared by
@@ -163,10 +164,11 @@ science behind it: hearth-9de01.web.app/science".
    - **The recall and the draft text** in the draft video also come from the stand-in model.
      With Gemini Nano, check that it recognises "avoiding people again" as Sam's sign. If it
      doesn't, the app shows Sam's signs as buttons instead; tap "stop replying to messages".
-   - **If the real model does not invent anything**, the "Caught and checked" moment won't
-     happen by itself. Then either say what the check does without showing it, or show the
-     holiday confirmation as the verification moment. Do not present the stand-in's
-     invented sign as Gemini Nano's.
+   - **The "Caught and checked" line** only says that suggestions were left out, not why:
+     the count also includes duplicates, signs quoted from what helps and questions for a
+     sign that is already a card. The recording keeps no raw model output, so do not claim
+     the model invented a sign. If nothing is left out on a run, say what the check does
+     without showing it.
 2. Record after the task G prompt has been tuned for Gemini Nano (branch `tune-g-nano`), and
    with the cloud off, so the ledger at 1:54 shows only on-device calls. If Nano still makes a
    wrong card on camera, untick it: that is the "Sam stays in control" moment at 0:49.

@@ -34,7 +34,11 @@ const testArg = process.argv.indexOf("--test");
   const n = Math.round(total * FPS);
   for (let i = 0; i < n; i++) {
     await page.evaluate((t) => window.render(t), i / FPS);
-    await page.screenshot({ path: path.join(frames, `f${String(i).padStart(5, "0")}.png`) });
+    // A screenshot can time out once while the page waits on its web fonts; try again.
+    for (let k = 0; ; k++) {
+      try { await page.screenshot({ path: path.join(frames, `f${String(i).padStart(5, "0")}.png`) }); break; }
+      catch (e) { if (k >= 2) throw e; console.log(`frame ${i}: retry (${e.message.split("\n")[0]})`); }
+    }
     if (i % 300 === 0) console.log(`frame ${i}/${n}`);
   }
   await browser.close();
