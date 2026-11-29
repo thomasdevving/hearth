@@ -1,18 +1,31 @@
 # Hearth
 
 **When your days drift, Hearth notices.**
-A hybrid, privacy-first early-warning app for people who have had depression. Built for
-#BuildHybridAI 2026 with Firebase AI Logic.
+Depression relapse prevention that runs on your device. An iPhone app and a Chrome web app,
+built for #BuildHybridAI 2026 with Firebase AI Logic hybrid inference.
 
 **Try it:** https://hearth-9de01.web.app · Chrome on a computer, no install, no account.
 
-Hearth learns your usual days from your phone and watch: sleep, steps, daily rhythm, heart
-rate and the places you go. When they drift from *your own* pattern for a few days, it checks
-in gently and brings back the plan you wrote yourself, in your own words. The model that reads
-your words runs on your device. The cloud only sees weekly numbers, and only if you allow it.
+![Hearth: Today, Why? and your plan on iPhone](docs/images/hearth.jpg)
+
+Hearth learns your usual days from Apple Health, using signals research links to depression:
+sleep, activity, daily rhythm, resting heart rate and the places you go. When they drift from
+*your own* pattern for a few days, it checks in gently and brings back the plan you wrote
+yourself, in your own words. The model that reads your words runs on your device (Gemini Nano
+in Chrome, Apple's on-device model on iPhone). The cloud only sees weekly numbers, and only if
+you allow it.
 
 Hearth is a wellbeing and self-insight tool. It is not a medical device and never gives a
 diagnosis or treatment advice.
+
+## At a glance
+
+| | |
+|---|---|
+| **Hybrid inference** | One router picks the Firebase AI Logic mode by how personal the data is, not by task: your words stay on the device, weekly numbers may go to Gemini in the cloud after you see exactly what is sent. On the web all four `InferenceMode`s are used; on iOS Firebase AI Logic's `geminiLanguageModel` plugs into the same `LanguageModelSession` as Apple's on-device model. |
+| **A complete product** | Plan setup, daily signals, "Why?", check-ins, what helped last time, your people, a one-page plan for your GP and a FHIR export, a crisis screen that works offline, and a privacy ledger of every model call. |
+| **A real problem** | Many people who recover from depression get it again. A relapse-prevention plan only helps if someone notices the early signs in time, which is when it is hardest. Hearth compares you only with yourself and brings back your own plan. |
+| **The model never decides alone** | JSON schemas, a quote check against your own words and a deterministic engine (robust z-scores, EWMA and CUSUM) for every number. Measured on simulated people, misses included. |
 
 ## The problem
 
@@ -48,16 +61,34 @@ sending your words anywhere.
 Every model call goes through one router, and the route depends on how personal the data is,
 not on which task it is:
 
+![Hybrid by design: your words on the device, weekly numbers to the cloud with consent](docs/images/hybrid.jpg)
+
 | Data | Examples | Firebase AI Logic mode |
 |---|---|---|
 | **S3**: your own words and places | plan text, notes, check-in text, speech, a photo of a paper plan | `ONLY_ON_DEVICE` (Gemini Nano). No model? A plain fallback in code. Never the cloud. |
 | **S2**: single numbers about you | a check-in's reasons, a questionnaire total | `ONLY_ON_DEVICE`, or `PREFER_ON_DEVICE` with consent; `ONLY_IN_CLOUD` only with consent and no on-device model |
 | **S1**: weekly summaries you approved | weekly reflection, clinician overview | With consent: `PREFER_IN_CLOUD` / `ONLY_IN_CLOUD` (Gemini), after a preview of the exact JSON; offline, a short version on the device. Without consent: a plain summary in code. |
 
+The call itself, shortened from `apps/web/src/inference/webRouter.ts`:
+
+```ts
+import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from "firebase/ai";
+
+const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
+  mode: MODE[decision.mode], // from the routing table: ONLY_ON_DEVICE for your words
+  onDeviceParams: { promptOptions: { responseConstraint: onDeviceSchema(schema) } },
+  inCloudParams: { model: GEMINI_MODEL, generationConfig: { responseJsonSchema: cloudSchema(schema) } },
+});
+const result = await model.generateContent(message); // logged in the privacy ledger
+```
+
 Where to see it in the code:
 
 - `apps/web/src/inference/webRouter.ts`: `getAI`, `getGenerativeModel` and all four
   `InferenceMode`s from `firebase/ai`, with structured output per task.
+- `apps/ios/Hearth/Inference/OnDeviceModel.swift`: Apple's `SystemLanguageModel` on the device,
+  and `FirebaseAI.firebaseAI(...).geminiLanguageModel(name:)` in the same `LanguageModelSession`
+  for consented cloud tasks, with App Check (`apps/ios/Hearth/App/FirebaseSetup.swift`).
 - `packages/engine/src/routing.ts`: the routing table above, in one place.
 - `apps/web/src/inference/availability.ts`: Gemini Nano availability and download.
 - `apps/web/src/cloud/client.ts`: App Check (reCAPTCHA Enterprise), anonymous Auth, Firestore
@@ -73,7 +104,7 @@ services, and "Test it" on the Privacy screen shows another website being refuse
 ## Testing it (for judges)
 
 **Fastest: the hosted demo.** Open https://hearth-9de01.web.app in Chrome on a computer and
-choose "Try the demo". You follow Sam, a made-up person, through 150 days:
+choose "Try it in your browser". You follow Sam, a made-up person, through 150 days:
 
 1. Start with Hearth → Set up my plan → "use Sam's words" → **Turn into my plan**.
 2. Answer the starting questionnaire with "Demo: Sam's answers", then **Start**.
@@ -147,8 +178,17 @@ ones that missed their target:
 
 | Platform | Status |
 |---|---|
-| **Web (Chrome)**, submitted | The full product on a simulated person, hosted on Firebase Hosting. Gemini Nano through Firebase AI Logic, Gemini in the cloud with consent. |
+| **Web (Chrome)** | The full product on a simulated person, hosted on Firebase Hosting. Gemini Nano through Firebase AI Logic, Gemini in the cloud with consent. |
 | **iOS** | SwiftUI app on the user's own HealthKit data, running the same engine in JavaScriptCore. Apple's on-device model through Foundation Models, and Gemini through Firebase AI Logic (`geminiLanguageModel`) for consented cloud tasks. Built and tested in the iOS 27 Simulator; on-device and cloud runs on an iPhone are still to be checked. See `apps/ios` and its README. |
+
+## Feedback from researchers
+
+Before building on assumptions, I emailed 14 research groups and professional bodies in 7
+countries working on depression relapse, digital phenotyping and mental-health apps. Two
+researchers replied with written feedback (not endorsements). It changed the product: answers
+to random check-ins now teach Hearth which signals go with that person's low days, a run of
+unanswered check-ins gets two short questions instead of silence, and the evaluation now puts
+false alarms on stable people and holiday masking first.
 
 ## Built during the submission period
 
