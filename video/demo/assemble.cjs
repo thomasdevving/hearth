@@ -33,8 +33,11 @@ for (const s of vo.sections) {
     const sec = { id: s.id, start: t, beats: [] };
     for (let b of s.beats) {
       // A beat with no clip yet (a line still to record) is a silent placeholder of `len` s.
-      const len = b.clip ? b.out - b.in + b.pad : b.len;
-      if (b.clip) pieces.push([b.clip, b.in, b.out, t]);
+      // `skip: [a, b]` cuts a phrase out of the middle of a line (both ends in a pause).
+      const cut = b.skip ? b.skip[1] - b.skip[0] : 0;
+      const len = b.clip ? b.out - b.in - cut + b.pad : b.len;
+      if (b.clip && b.skip) pieces.push([b.clip, b.in, b.skip[0], t], [b.clip, b.skip[1], b.out, t + b.skip[0] - b.in]);
+      else if (b.clip) pieces.push([b.clip, b.in, b.out, t]);
       const beat = { ...b, start: t - sec.start, len };
       // A Gemini Nano beat plays from the web recording only when that recording was made in
       // Chrome with the real model (frames.json "model": "chrome"); otherwise it stays a placeholder.
@@ -53,13 +56,23 @@ for (const s of vo.sections) {
         fs.rmSync(out, { recursive: true, force: true });
         fs.mkdirSync(out, { recursive: true });
         const n = Math.ceil(len * FPS);
+        const at = (ft) => { let j = 0; while (j + 1 < web.frames.length && web.frames[j + 1].t <= ft) j++; return path.join(DIR, "frames_web", web.frames[j].file); };
+        // `pan`: a scroll that jumped is replaced by a smooth one, built from the frames before and
+        // after it (stacked, then a moving crop); the rest of the recording shifts by the extra time.
+        const pan = sc.pan && { a: markAt(sc.mark) + sc.pan.from, b: markAt(sc.mark) + sc.pan.to, ...sc.pan };
         for (let k = 0; k < n; k++) {
           let lt = k / FPS, p = 0;
           while (p < parts.length - 1 && lt >= parts[p].dur) { lt -= parts[p].dur; p++; }
-          const ft = parts[p].from + lt;
-          let j = 0;
-          while (j + 1 < web.frames.length && web.frames[j + 1].t <= ft) j++;
-          fs.copyFileSync(path.join(DIR, "frames_web", web.frames[j].file), path.join(out, `f${String(k).padStart(5, "0")}.jpg`));
+          let ft = parts[p].from + Math.min(lt, parts[p].dur - 0.001); // the last range holds its end
+          const dst = path.join(out, `f${String(k).padStart(5, "0")}.jpg`);
+          if (pan && ft >= pan.a && ft < pan.a + pan.dur) {
+            const u = (ft - pan.a) / pan.dur, e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+            const y = Math.round(pan.dy * e);
+            ff(["-i", at(pan.a), "-i", at(pan.b), "-filter_complex", `[0]crop=iw:${pan.dy}:0:0[top];[top][1]vstack,crop=iw:ih-${pan.dy}:0:${y}`, "-frames:v", "1", "-q:v", "2", dst]);
+            continue;
+          }
+          if (pan && ft >= pan.a + pan.dur) ft -= pan.dur - (pan.b - pan.a);
+          fs.copyFileSync(at(ft), dst);
         }
         beat.count = n;
       } else if (b.screen.startsWith("ios:")) {

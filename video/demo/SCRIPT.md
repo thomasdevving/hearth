@@ -78,8 +78,8 @@ under 16 seconds.)
 | 0:58 | One quick check | "Hearth asks once; only after a yes is the holiday set aside." |
 | 1:03 | Day 109, Changed | "Day 109. Later sleep, a higher resting heart rate. The engine computes that, not the model." |
 | 1:11 | **Why?** | "Why? shows each signal against Sam's own usual days: one bad day doesn't count, the trend does." |
-| 1:16 | Check-in | "A twenty-second check-in: three taps for how Sam feels, Sam's own questions, and one line in Sam's own words: 'I've started avoiding people again.'" |
-| 1:30 | **Recalled by meaning** | "Gemini Nano, on the device, recognises one of Sam's own signs: 'stop replying to messages'. Sam confirms." |
+| 1:16 | Check-in | "A twenty-second check-in: three taps for how Sam feels, and one line in Sam's own words: 'I've started avoiding people again.'" |
+| 1:30 | **Recalled by meaning** | "Gemini Nano, on the device, recognises one of Sam's own signs." (On screen: Nano proposed a different sign of Sam's; Sam answers Not quite and picks 'stop replying to messages'.) |
 | 1:37 | What helped last time | "And Hearth brings back what helped last time, in Sam's own words." |
 | 1:43 | Draft that text | "Nano drafts the text. Sam decides whether to send it; Hearth never does." |
 | 1:48 | Call a friend | "On a hard day, one tap calls Sam's sister or texts Maya." |

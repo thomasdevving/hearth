@@ -182,6 +182,11 @@ async function demo(t) {
   bg(0.16, "L");
   const ph = 960, pw = ph * (390 / 844) + 28, px = 1230, py = (H - ph - 28) / 2;
   phone(img, px, py, ph);
+  // The quote check: ring the "Hearth left out … suggestions" line while the voice-over explains it.
+  if (img && b.id === "catch") {
+    const s = ph / 844, k = ease((local - b.start - 0.4) / 0.5);
+    fade(k, () => rr(px + 14 + 8 * s, py + 14 + 205 * s, 345 * s, 50 * s, 12, null, C.mag, 4));
+  }
   if (!img) {
     // Placeholder: this moment needs Gemini Nano and is recorded in Chrome later.
     const x = px + 40, w = pw - 80;

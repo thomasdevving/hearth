@@ -1,5 +1,5 @@
 {
-  "note": "Which recording plays under each demo beat. `web`: the web app (Gemini Nano beats too, once frames.json comes from Chrome with the real model) recorded by capture.cjs, from a mark in frames.json plus `offset` seconds, resampled to 30 fps. `ios`: a part of an iOS Simulator recording (video/demo/clips/ios/); `from`/`to` in seconds, `lead` holds the first frame that long, `ranges` joins several parts. Either plays at 1×; a short part holds its last frame. A web beat may instead list `ranges` of [mark, offset, seconds], played one after another (cuts).",
+  "note": "Which recording plays under each demo beat. `web`: the web app (Gemini Nano beats too, once frames.json comes from Chrome with the real model) recorded by capture.cjs, from a mark in frames.json plus `offset` seconds, resampled to 30 fps. `ios`: a part of an iOS Simulator recording (video/demo/clips/ios/); `from`/`to` in seconds, `lead` holds the first frame that long, `ranges` joins several parts. Either plays at 1×; a short part holds its last frame. A web beat may instead list `ranges` of [mark, offset, seconds], played one after another (cuts). `pan` turns a scroll that jumped in the recording (Chrome scrolled to the end of a short page in a few frames) into a smooth one: from the frame at mark+from to the frame at mark+to, which differ only by `dy` pixels of scroll, over `dur` seconds; later frames shift by the extra time.",
   "web": {
     "plan": {
       "mark": "plan",
@@ -39,15 +39,31 @@
     },
     "control": {
       "mark": "cards_scroll",
-      "offset": 0
+      "offset": 0,
+      "pan": {
+        "from": 0.0,
+        "to": 0.25,
+        "dy": 175,
+        "dur": 0.9
+      }
     },
     "note": {
       "mark": "note",
       "offset": 0
     },
     "recall": {
-      "mark": "recall_ask",
-      "offset": 0
+      "ranges": [
+        [
+          "recall_ask",
+          0,
+          2.6
+        ],
+        [
+          "recall_ask",
+          6.15,
+          3.69
+        ]
+      ]
     },
     "draft": {
       "mark": "draft",
@@ -60,19 +76,14 @@
     "cloud": {
       "ranges": [
         [
-          "cloud_reflection",
-          0.2,
+          "cloud_consent",
+          0.3,
           2.6
         ],
         [
-          "share_link",
-          -0.2,
-          2.0
-        ],
-        [
-          "ledger_cloud",
-          1.0,
-          2.4
+          "cloud_preview",
+          0.05,
+          2.1
         ]
       ]
     }
