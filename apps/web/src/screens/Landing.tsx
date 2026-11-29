@@ -311,31 +311,6 @@ export function Landing({ section }: { section?: string }) {
       </header>
       </div>
 
-      <section className="land-ios" id="iphone" aria-labelledby="ios-title">
-        <div className="land-ios-head reveal">
-          <p className="eyebrow">Native on iPhone</p>
-          <h2 id="ios-title">Built for iPhone, private by design.</h2>
-          <p className="intro">A SwiftUI app that runs on your own Apple Health data. It notices the same research-based signals, and keeps your words on the phone.</p>
-        </div>
-        <ul className="ios-facts">
-          {IOS_FACTS.map((f, i) => (
-            <li className="ios-fact reveal" key={f.title} style={{ ["--d" as string]: `${i * 90}ms` }}>
-              <h3>{f.title}</h3>
-              <p>{f.body}</p>
-            </li>
-          ))}
-        </ul>
-        <div className="ios-get reveal">
-          <p>Not in the App Store yet.</p>
-          <a className="flow-link" href="https://github.com/thomasdevving/hearth/tree/main/apps/ios" target="_blank" rel="noopener noreferrer">
-            Build it in Xcode from GitHub<span aria-hidden="true">→</span>
-          </a>
-          <a className="flow-link" href="#/home">
-            Or try it in your browser<span aria-hidden="true">→</span>
-          </a>
-        </div>
-      </section>
-
       <section id="how" aria-labelledby="how-title">
         <div className="flow-head flow-text-right plan-intro" style={{ ["--bg" as string]: `url(${flowerPlan})` }}>
           <div className="flow-head-inner reveal">
@@ -403,6 +378,31 @@ export function Landing({ section }: { section?: string }) {
               <p>holiday alarm days with the holiday confirmed, and without, across 20 simulated people.</p>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="land-ios" id="iphone" aria-labelledby="ios-title">
+        <div className="land-ios-head reveal">
+          <p className="eyebrow">Native on iPhone</p>
+          <h2 id="ios-title">Built for iPhone, private by design.</h2>
+          <p className="intro">A SwiftUI app that runs on your own Apple Health data. It notices the same research-based signals, and keeps your words on the phone.</p>
+        </div>
+        <ul className="ios-facts">
+          {IOS_FACTS.map((f, i) => (
+            <li className="ios-fact reveal" key={f.title} style={{ ["--d" as string]: `${i * 90}ms` }}>
+              <h3>{f.title}</h3>
+              <p>{f.body}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="ios-get reveal">
+          <p>Not in the App Store yet.</p>
+          <a className="flow-link" href="https://github.com/thomasdevving/hearth/tree/main/apps/ios" target="_blank" rel="noopener noreferrer">
+            Build it in Xcode from GitHub<span aria-hidden="true">→</span>
+          </a>
+          <a className="flow-link" href="#/home">
+            Or try it in your browser<span aria-hidden="true">→</span>
+          </a>
         </div>
       </section>
 
