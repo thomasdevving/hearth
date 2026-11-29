@@ -1,6 +1,6 @@
 # Decisions
 
-Choices made where a spec was ambiguous (AGENTS.md §1.4). Newest milestones at the bottom.
+Choices made where a spec was ambiguous. Newest milestones at the bottom.
 
 ## M0 / M1
 
@@ -698,7 +698,7 @@ in Chrome without Gemini Nano, so every model task showed its fallback. Changes:
 ## Firebase Hosting (2026-11-21)
 
 - The live demo moves from Vercel to **Firebase Hosting** (`hearth-9de01.web.app`), as
-  AGENTS.md §5 asks: app, AI Logic, App Check, Auth and Firestore now live in one Firebase
+  the definition of done asks: app, AI Logic, App Check, Auth and Firestore now live in one Firebase
   project. The video's QR code and script point to the new address. `vercel.json` is kept
   for the old address.
 - Cloud consent that cannot reach the cloud now says so in Settings and onboarding instead of

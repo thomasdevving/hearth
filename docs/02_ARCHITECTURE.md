@@ -24,7 +24,6 @@ state and call models through one router.
 
 ```
 /
-├── AGENTS.md
 ├── README.md
 ├── docs/                         specifications (this folder)
 ├── shared/                       data loaded by engine and both apps
