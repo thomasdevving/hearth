@@ -192,6 +192,13 @@ to random check-ins now teach Hearth which signals go with that person's low day
 unanswered check-ins gets two short questions instead of silence, and the evaluation now puts
 false alarms on stable people and holiday masking first.
 
+A mental-health practice nurse in a Dutch GP practice (POH GGZ, the person many patients see
+between GP appointments) said she could recommend Hearth to some of her patients, mainly
+those under about 50 because of the digital skills it needs. She had no concerns and asked
+for a direct link to 113 and De Luisterlijn. 113 was already on the crisis screen, which works
+offline; De Luisterlijn is now there too, as someone to talk to on a hard day that is not a
+crisis.
+
 ## Built during the submission period
 
 Everything in this repository was built during the submission period; the first commit is
