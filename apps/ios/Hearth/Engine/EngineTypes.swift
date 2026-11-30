@@ -252,7 +252,9 @@ struct MomentaryDef: Codable {
 }
 
 struct CrisisLines: Codable {
-  struct Line: Codable, Hashable { var name: String; var phone: String?; var alt_phone: String?; var url: String; var emergency: String? }
+  /// A listening line for a hard day that is not a crisis (NL: De Luisterlijn).
+  struct Talk: Codable, Hashable { var name: String; var phone: String; var url: String; var text: String }
+  struct Line: Codable, Hashable { var name: String; var phone: String?; var alt_phone: String?; var url: String; var emergency: String?; var talk: Talk? }
   var `default`: Line
   var countries: [String: Line]
   var emergency_text: String

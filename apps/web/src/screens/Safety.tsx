@@ -6,7 +6,7 @@ import crisisLines from "../../../../shared/safety/crisis_lines.json";
 import { db, getSettings, getSingleton, putSingleton } from "../store/db";
 import { navigate } from "../app/events";
 
-type Line = { name: string; phone: string | null; alt_phone?: string; sms?: string; url: string; emergency?: string };
+type Line = { name: string; phone: string | null; alt_phone?: string; sms?: string; url: string; emergency?: string; talk?: { name: string; phone: string; url: string; text: string } };
 
 /**
  * The safety flow (docs/06 §4). Bundled data only, no network and no model call. The Back
@@ -74,6 +74,15 @@ export function Safety({ params }: { params: Record<string, string> }) {
             )}
           </strong>
         </p>
+        {line.talk && (
+          <p className="safety-talk">
+            {line.talk.text} <strong>{line.talk.name}</strong>:{" "}
+            <a href={`tel:${line.talk.phone.replace(/\s/g, "")}`}>{line.talk.phone}</a> ·{" "}
+            <a href={line.talk.url} target="_blank" rel="noreferrer">
+              chat or email
+            </a>
+          </p>
+        )}
         {people.length > 0 && <CallAFriend people={people} compact />}
         <section>
           <h2>My safety plan</h2>

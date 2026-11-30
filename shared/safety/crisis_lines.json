@@ -11,7 +11,13 @@
       "phone": "113",
       "alt_phone": "0800-0113",
       "url": "https://www.113.nl",
-      "emergency": "112"
+      "emergency": "112",
+      "talk": {
+        "name": "De Luisterlijn",
+        "phone": "088 0767 000",
+        "url": "https://www.deluisterlijn.nl",
+        "text": "Not a crisis, but you need someone to talk to? Anonymous, day and night."
+      }
     },
     "US": {
       "name": "988 Suicide & Crisis Lifeline",

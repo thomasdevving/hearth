@@ -46,6 +46,17 @@ struct SafetyView: View {
         }
         .font(HearthFont.body(17, weight: "SemiBold"))
 
+        if let talk = line.talk {
+          VStack(alignment: .leading, spacing: 4) {
+            Text(talk.text).foregroundStyle(Theme.ink)
+            HStack(spacing: 4) {
+              Text(talk.name).font(HearthFont.body(17, weight: "SemiBold"))
+              if let url = URL(string: "tel:\(talk.phone.filter { $0.isNumber })") { Link(talk.phone, destination: url).foregroundStyle(Theme.magenta) }
+            }
+            if let url = URL(string: talk.url) { Link("Chat or email", destination: url).foregroundStyle(Theme.magenta) }
+          }
+        }
+
         let people = People.all(app.store)
         if !people.isEmpty { CallAFriendCard(people: people, compact: true) }
 

@@ -5,7 +5,7 @@ import { getPeople, telHref } from "../app/people";
 import { navigate } from "../app/events";
 import { openSafety } from "../app/actions";
 
-type Line = { name: string; phone: string | null; alt_phone?: string; sms?: string; url: string; emergency?: string };
+type Line = { name: string; phone: string | null; alt_phone?: string; sms?: string; url: string; emergency?: string; talk?: { name: string; phone: string; url: string; text: string } };
 
 /**
  * Support shown in place (docs/06 §4.4): for text the on-device model labels as a *possible*
@@ -48,6 +48,11 @@ export function SupportCard({ onClose }: { onClose?: () => void }) {
               </a>
             )}
           </div>
+          {line.talk && (
+            <small>
+              Someone to talk to: {line.talk.name}, <a href={`tel:${line.talk.phone.replace(/\s/g, "")}`}>{line.talk.phone}</a>, day and night.
+            </small>
+          )}
           {line.emergency && <small>If you are in immediate danger, call {line.emergency}.</small>}
         </div>
       )}
